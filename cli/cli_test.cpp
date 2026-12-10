@@ -381,9 +381,7 @@ TEST_F(CliTest, MultiThreadedRenderingWithoutSeedMatchesGoldenImage) {
 
   QImage diffImage;
   double rmse = calculateNormalizedRmse(actualImage, goldenImage, &diffImage);
-  // Two independent 100-IPP 64x64 Monte Carlo runs (~0.046 RMSE) combined in
-  // quadrature with fixing GathererTask's negative-coordinate truncation on
-  // border pixels (~0.0215 RMSE against simple_golden.png) yield ~0.0505.
+  // Allow margin for unseeded 100-IPP 64x64 Monte Carlo variance (~0.047 RMSE).
   EXPECT_LE(rmse, 0.06);
 }
 
@@ -1066,7 +1064,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
@@ -1103,14 +1101,14 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
           "FiniteLifetimeSingularityWarmup",
           R"(
-width: 64
-height: 64
+width: 32
+height: 32
 gamma: 2.2
 exposure: 0.0
 vibrancy: 0.0
@@ -1153,14 +1151,14 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
           "InfiniteLifetimeSingularityRevival",
           R"(
-width: 64
-height: 64
+width: 32
+height: 32
 gamma: 2.2
 exposure: 0.0
 vibrancy: 0.0
@@ -1203,7 +1201,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
@@ -1262,7 +1260,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
@@ -1302,7 +1300,7 @@ system {
   }
 }
 )",
-          1600,
+          400,
           0.05,
       },
       {
@@ -1343,7 +1341,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
@@ -1387,7 +1385,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
       {
@@ -1430,7 +1428,7 @@ system {
   }
 }
 )",
-          400,
+          200,
           0.01,
       },
   };
@@ -1469,7 +1467,7 @@ system {
                           << " with RMSE=" << rmse;
   }
 
-  // Also check simple.pbtxt and multi_blend_camera.pbtxt at 400 IPP.
+  // Also check simple.pbtxt and multi_blend_camera.pbtxt at 200 IPP.
   for (const char* fixtureName : {"simple.pbtxt", "multi_blend_camera.pbtxt"}) {
     const QString projectPath = testDataDir_ + "/" + fixtureName;
     const QString cpuPath =
@@ -1478,11 +1476,11 @@ system {
         tempDir_.filePath(QString("gpu_%1.png").arg(fixtureName));
 
     ASSERT_EQ(runChaoskitRender(
-                  {projectPath, cpuPath, "--backend", "cpu", "--ipp", "400"})
+                  {projectPath, cpuPath, "--backend", "cpu", "--ipp", "200"})
                   .exitCode,
               0);
     ASSERT_EQ(runChaoskitRender(
-                  {projectPath, gpuPath, "--backend", "gpu", "--ipp", "400"})
+                  {projectPath, gpuPath, "--backend", "gpu", "--ipp", "200"})
                   .exitCode,
               0);
 

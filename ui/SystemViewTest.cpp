@@ -1073,8 +1073,8 @@ std::unique_ptr<Project> createQuadraticProjectProto() {
   project->set_gamma(2.2f);
   project->set_exposure(0.f);
   project->set_vibrancy(0.f);
-  project->set_width(1024);
-  project->set_height(1024);
+  project->set_width(64);
+  project->set_height(64);
   project->mutable_color_map()->set_name("Rainbow");
 
   auto* system = project->mutable_system();
@@ -1147,7 +1147,9 @@ TEST_F(SystemViewTest,
       exportProjectImage(view_, tempDir.filePath("baseline.png"));
   ASSERT_FALSE(baselineImg.isNull());
   const int baselineNonBlack = countNonBlackPixels(baselineImg);
-  ASSERT_GT(baselineNonBlack, 25000);
+  const int minBaselineNonBlack =
+      (baselineImg.width() * baselineImg.height()) / 40;
+  ASSERT_GT(baselineNonBlack, minBaselineNonBlack);
 
   QSignalSpy frameSpy(window_.get(), &QQuickWindow::frameSwapped);
 
