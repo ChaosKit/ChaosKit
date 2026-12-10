@@ -61,6 +61,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.12.0"
+          modules: qtshadertools
 
       - name: Configure CMake
         run: make configure
