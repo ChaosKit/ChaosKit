@@ -12,6 +12,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 QT_VERSION="${QT_VERSION:-6.12.0}"
 QT_INSTALL_ROOT="${QT_INSTALL_ROOT:-${HOME}/Qt}"
 QT_DIR="${QT_INSTALL_ROOT}/${QT_VERSION}/gcc_64"
+BR_VERSION="${BR_VERSION:-0.7.6}"
 
 APT_PACKAGES=(
   ninja-build
@@ -83,6 +84,36 @@ if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ]; then
 fi
 if [ ! -x "${QT_DIR}/bin/qmllint" ]; then
   echo "Error: qmllint not found at ${QT_DIR}/bin/qmllint" >&2
+  exit 1
+fi
+
+if ! command -v br >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/br" ]; then
+  case "$(uname -m)" in
+    x86_64|amd64) BR_ARCH="amd64" ;;
+    aarch64|arm64) BR_ARCH="arm64" ;;
+    *)
+      echo "Error: unsupported architecture for beads_rust: $(uname -m)" >&2
+      exit 1
+      ;;
+  esac
+
+  BR_ARCHIVE="br-${BR_VERSION}-linux_${BR_ARCH}.tar.gz"
+  BR_BASE_URL="https://github.com/Dicklesworthstone/beads_rust/releases/download/v${BR_VERSION}"
+  (
+    BR_TMPDIR="$(mktemp -d)"
+    trap 'rm -rf "${BR_TMPDIR}"' EXIT
+    cd "${BR_TMPDIR}"
+    curl -fsSL -o "${BR_ARCHIVE}" "${BR_BASE_URL}/${BR_ARCHIVE}"
+    curl -fsSL -o "${BR_ARCHIVE}.sha256" "${BR_BASE_URL}/${BR_ARCHIVE}.sha256"
+    sha256sum -c "${BR_ARCHIVE}.sha256"
+    tar -xzf "${BR_ARCHIVE}" br
+    mkdir -p "${HOME}/.local/bin"
+    install -m 0755 br "${HOME}/.local/bin/br"
+  )
+fi
+
+if ! command -v br >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/br" ]; then
+  echo "Error: br binary not found after beads_rust installation" >&2
   exit 1
 fi
 
