@@ -414,8 +414,10 @@ int main(int argc, char* argv[]) {
 
     const uint64_t minWarmup =
         static_cast<uint64_t>((std::max)(0, cameraSystem.lifetime.min()));
-    const uint64_t maxConsecutiveZero =
-        core::CpuAccumulator::maxConsecutiveZeroTicks(
+    // Shared degenerate-system bailout threshold (same heuristic as
+    // CpuAccumulator::accumulatePlotted).
+    const uint64_t maxConsecutiveUnplotted =
+        core::CpuAccumulator::maxConsecutiveUnplottedTicks(
             cameraSystem.lifetime.min());
     constexpr uint32_t kMaxTicksPerDispatch = 512u;
 
@@ -423,7 +425,7 @@ int main(int argc, char* argv[]) {
         rhi->isFeatureSupported(QRhi::ReadBackNonUniformBuffer)) {
       uint64_t totalPlotted = 0;
       uint64_t totalTicksDispatched = 0;
-      uint64_t consecutiveZeroTicks = 0;
+      uint64_t consecutiveUnplottedTicks = 0;
       while (totalPlotted < totalBudget) {
         const uint64_t remaining = totalBudget - totalPlotted;
         uint64_t estimatedTicks = 0;
@@ -432,8 +434,8 @@ int main(int argc, char* argv[]) {
                                   static_cast<double>(totalTicksDispatched);
           estimatedTicks = static_cast<uint64_t>(
               std::ceil(static_cast<double>(remaining) / plotRate));
-        } else if (consecutiveZeroTicks > 0) {
-          estimatedTicks = maxConsecutiveZero - consecutiveZeroTicks;
+        } else if (consecutiveUnplottedTicks > 0) {
+          estimatedTicks = maxConsecutiveUnplotted - consecutiveUnplottedTicks;
         } else {
           estimatedTicks =
               static_cast<uint64_t>(particleCount) * minWarmup + remaining * 2u;
@@ -478,12 +480,12 @@ int main(int argc, char* argv[]) {
         totalTicksDispatched += batchTicks;
 
         if (newTotalPlotted == totalPlotted) {
-          consecutiveZeroTicks += batchTicks;
-          if (consecutiveZeroTicks >= maxConsecutiveZero) {
+          consecutiveUnplottedTicks += batchTicks;
+          if (consecutiveUnplottedTicks >= maxConsecutiveUnplotted) {
             break;
           }
         } else {
-          consecutiveZeroTicks = 0;
+          consecutiveUnplottedTicks = 0;
           totalPlotted = newTotalPlotted;
         }
       }

@@ -84,6 +84,8 @@ uint64_t CpuAccumulator::accumulate(uint64_t stepCount) {
       continue;
     }
 
+    // Count every finite non-warmup sample toward plottedIterations_ even if
+    // it falls outside the viewport, matching density normalization.
     ++batchPlotted;
 
     const float fx = output.x() * halfMax + halfWidth;
@@ -107,7 +109,10 @@ uint64_t CpuAccumulator::accumulate(uint64_t stepCount) {
   return batchPlotted;
 }
 
-uint64_t CpuAccumulator::maxConsecutiveZeroTicks(int minLifetime) noexcept {
+uint64_t CpuAccumulator::maxConsecutiveUnplottedTicks(
+    int minLifetime) noexcept {
+  // Allow at least 1024 full warm-up cycles (plus a small margin for revivals),
+  // floored at 65,536 ticks, before treating the system as degenerate.
   const uint64_t minWarmup = static_cast<uint64_t>((std::max)(0, minLifetime));
   return (std::max)(uint64_t{65536}, (minWarmup + 2) * uint64_t{1024});
 }
@@ -117,23 +122,26 @@ uint64_t CpuAccumulator::accumulatePlotted(uint64_t targetPlotted) {
     return 0;
   }
 
-  const uint64_t maxConsecutiveZero =
-      maxConsecutiveZeroTicks(processor_.lifetime().min());
+  const uint64_t maxConsecutiveUnplotted =
+      maxConsecutiveUnplottedTicks(processor_.lifetime().min());
 
   uint64_t totalPlotted = 0;
-  uint64_t consecutiveZero = 0;
+  uint64_t consecutiveUnplotted = 0;
   while (totalPlotted < targetPlotted) {
     const uint64_t remaining = targetPlotted - totalPlotted;
-    const uint64_t chunk = (std::min)(remaining, maxConsecutiveZero);
+    // Cap each accumulate() call at the bailout threshold so a degenerate
+    // system (always NaN/Inf) exits promptly rather than running the full
+    // remaining targetPlotted in one shot.
+    const uint64_t chunk = (std::min)(remaining, maxConsecutiveUnplotted);
     const uint64_t got = accumulate(chunk);
     totalPlotted += got;
     if (got == 0) {
-      consecutiveZero += chunk;
-      if (consecutiveZero >= maxConsecutiveZero) {
+      consecutiveUnplotted += chunk;
+      if (consecutiveUnplotted >= maxConsecutiveUnplotted) {
         break;
       }
     } else {
-      consecutiveZero = 0;
+      consecutiveUnplotted = 0;
     }
   }
   return totalPlotted;

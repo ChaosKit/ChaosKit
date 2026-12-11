@@ -26,22 +26,36 @@ class CpuAccumulator {
   void setSize(uint32_t width, uint32_t height);
   void reset();
 
-  // Executes `stepCount` simulation ticks and returns the number of finite
-  // non-warmup iterations plotted during this batch.
+  // Executes a fixed budget of `stepCount` simulation ticks and returns how
+  // many produced a plotted iteration (0..stepCount). Warm-up ticks (before
+  // `minLifetime`) and non-finite camera outputs (NaN/Inf) are skipped; finite
+  // non-warmup outputs outside the viewport still count toward
+  // `plottedIterations()` for density normalization.
+  //
+  // Prefer this over `accumulatePlotted()` when bounded work per call matters
+  // (e.g. interactive UI batches in CpuAccumulatorDriver).
   uint64_t accumulate(uint64_t stepCount);
 
-  // Executes simulation ticks until `targetPlotted` finite non-warmup
-  // iterations are plotted (or a safety limit of consecutive unplotted ticks
-  // is reached), returning the actual plotted count added by this call.
+  // Loops over `accumulate()` until `targetPlotted` finite non-warmup
+  // iterations have been plotted, compensating for warm-up and discarded
+  // non-finite ticks. Bails out early if `maxConsecutiveUnplottedTicks()`
+  // consecutive ticks produce zero plotted iterations (e.g. a degenerate
+  // formula that always emits NaN/Inf).
+  //
+  // Prefer this over `accumulate()` for offline/batch renders (e.g. CLI) that
+  // need an exact plotted iteration budget / target IPP.
   uint64_t accumulatePlotted(uint64_t targetPlotted);
 
   // Sums another accumulator's histogram and plotted iterations into this
   // accumulator. Dimensions must match.
   void merge(const CpuAccumulator& other);
 
-  // Computes the maximum consecutive zero-progress ticks before bailing out of
-  // bounded-plotted accumulation for a given `minLifetime`.
-  [[nodiscard]] static uint64_t maxConsecutiveZeroTicks(
+  // Returns the degenerate-system bailout threshold: how many consecutive
+  // simulation ticks may produce zero plotted points before a target-plotted
+  // loop (CPU `accumulatePlotted()` or CLI GPU dispatch) gives up instead of
+  // spinning forever. Scales with `minLifetime` so long warm-ups aren't cut
+  // short.
+  [[nodiscard]] static uint64_t maxConsecutiveUnplottedTicks(
       int minLifetime) noexcept;
 
   [[nodiscard]] const HistogramBuffer& histogram() const { return buffer_; }
