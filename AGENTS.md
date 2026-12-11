@@ -24,3 +24,7 @@ Targets in `Makefile` source `.envrc` automatically when present (see `.envrc.sa
 - **Test (CPU unit tests, sandbox-safe)**: `make test-unit`
 - **Lint (staged/working tree)**: `make lint`
 - **Format**: `make format`
+
+## Testing
+
+Structure every test case in **Arrange / Act / Assert** order, separated by blank lines (whitespace alone marks the sections). Focus each test on one behavior and bind the Act call's result to a local variable before asserting on it.
