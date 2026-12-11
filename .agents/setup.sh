@@ -13,6 +13,7 @@ QT_VERSION="${QT_VERSION:-6.12.0}"
 QT_INSTALL_ROOT="${QT_INSTALL_ROOT:-${HOME}/Qt}"
 QT_DIR="${QT_INSTALL_ROOT}/${QT_VERSION}/gcc_64"
 BR_VERSION="${BR_VERSION:-0.7.6}"
+BV_VERSION="${BV_VERSION:-0.29.1}"
 
 APT_PACKAGES=(
   ninja-build
@@ -114,6 +115,36 @@ fi
 
 if ! command -v br >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/br" ]; then
   echo "Error: br binary not found after beads_rust installation" >&2
+  exit 1
+fi
+
+if ! command -v bv >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/bv" ]; then
+  case "$(uname -m)" in
+    x86_64|amd64) BV_ARCH="amd64" ;;
+    aarch64|arm64) BV_ARCH="arm64" ;;
+    *)
+      echo "Error: unsupported architecture for beads_viewer: $(uname -m)" >&2
+      exit 1
+      ;;
+  esac
+
+  BV_ARCHIVE="bv_${BV_VERSION}_linux_${BV_ARCH}.tar.gz"
+  BV_BASE_URL="https://github.com/Dicklesworthstone/beads_viewer/releases/download/v${BV_VERSION}"
+  (
+    BV_TMPDIR="$(mktemp -d)"
+    trap 'rm -rf "${BV_TMPDIR}"' EXIT
+    cd "${BV_TMPDIR}"
+    curl -fsSL -o "${BV_ARCHIVE}" "${BV_BASE_URL}/${BV_ARCHIVE}"
+    curl -fsSL -o "${BV_ARCHIVE}.sha256" "${BV_BASE_URL}/${BV_ARCHIVE}.sha256"
+    sha256sum -c "${BV_ARCHIVE}.sha256"
+    tar -xzf "${BV_ARCHIVE}" bv
+    mkdir -p "${HOME}/.local/bin"
+    install -m 0755 bv "${HOME}/.local/bin/bv"
+  )
+fi
+
+if ! command -v bv >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/bv" ]; then
+  echo "Error: bv binary not found after beads_viewer installation" >&2
   exit 1
 fi
 
