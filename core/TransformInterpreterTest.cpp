@@ -107,31 +107,43 @@ TEST_F(TransformInterpreterTest, EmptyRandomChoiceReturnsInput) {
   ASSERT_EQ(input, interpreter.interpret(input, transform));
 }
 
-TEST_F(TransformInterpreterTest, ZeroOrNegativeTotalWeightRandomChoiceIsNoOp) {
+TEST_F(TransformInterpreterTest, ZeroTotalWeightRandomChoiceIsNoOp) {
   using namespace ast::helpers;
 
   auto rng = std::make_shared<StaticRng>();
   TransformInterpreter interpreter(rng);
   Particle input(Point(1, 2), .25f);
-
   ast::Transform branch(ast::Formula{10.f, 20.f}, .9f);
   ast::TransformVariant zeroWeights =
       ast::RandomChoiceTransform{{branch, 0.0}, {branch, 0.0}};
-  EXPECT_EQ(input, interpreter.interpret(input, zeroWeights));
 
-  ast::TransformVariant negativeWeights =
-      ast::RandomChoiceTransform{{branch, -1.0}, {branch, -0.5}};
-  EXPECT_EQ(input, interpreter.interpret(input, negativeWeights));
+  Particle actual = interpreter.interpret(input, zeroWeights);
+
+  EXPECT_EQ(input, actual);
 }
 
-TEST_F(TransformInterpreterTest,
-       RandomChoiceSkipsZeroWeightsAndGuardsLastPositiveRounding) {
+TEST_F(TransformInterpreterTest, NegativeTotalWeightRandomChoiceIsNoOp) {
   using namespace ast::helpers;
 
   auto rng = std::make_shared<StaticRng>();
   TransformInterpreter interpreter(rng);
-  Particle input(Point(1, 1), .5f);
+  Particle input(Point(1, 2), .25f);
+  ast::Transform branch(ast::Formula{10.f, 20.f}, .9f);
+  ast::TransformVariant negativeWeights =
+      ast::RandomChoiceTransform{{branch, -1.0}, {branch, -0.5}};
 
+  Particle actual = interpreter.interpret(input, negativeWeights);
+
+  EXPECT_EQ(input, actual);
+}
+
+TEST_F(TransformInterpreterTest, RandomChoiceSkipsLeadingZeroWeightBranch) {
+  using namespace ast::helpers;
+
+  auto rng = std::make_shared<StaticRng>();
+  rng->setDouble(0.0);
+  TransformInterpreter interpreter(rng);
+  Particle input(Point(1, 1), .5f);
   ast::Transform zeroBranch(
       ast::Formula{ast::Parameter(0), ast::Parameter(0) + 1.f}, .1f);
   ast::Transform firstPositive(
@@ -140,13 +152,11 @@ TEST_F(TransformInterpreterTest,
       ast::Formula{ast::Parameter(0), ast::Parameter(0) + 3.f}, .7f);
   ast::Transform trailingZero(
       ast::Formula{ast::Parameter(0), ast::Parameter(0) + 4.f}, 0.f);
-
   ast::TransformVariant transform =
       ast::RandomChoiceTransform{{zeroBranch, 0.0},
                                  {firstPositive, 0.4},
                                  {secondPositive, 0.6},
                                  {trailingZero, 0.0}};
-
   TransformParams params;
   params[TransformIndex{0}] = {100.f};
   params[TransformIndex{1}] = {10.f};
@@ -154,15 +164,43 @@ TEST_F(TransformInterpreterTest,
   params[TransformIndex{3}] = {200.f};
 
   // choice == 0.0 must skip leading zero-weight branch and pick index 1.
-  rng->setDouble(0.0);
-  EXPECT_EQ(Particle(10.f, 12.f, .3f),
-            interpreter.interpret(input, transform, params));
+  Particle actual = interpreter.interpret(input, transform, params);
+
+  EXPECT_EQ(Particle(10.f, 12.f, .3f), actual);
+}
+
+TEST_F(TransformInterpreterTest,
+       RandomChoiceGuardsLastPositiveBranchAgainstRounding) {
+  using namespace ast::helpers;
+
+  auto rng = std::make_shared<StaticRng>();
+  rng->setDouble(1.0001);
+  TransformInterpreter interpreter(rng);
+  Particle input(Point(1, 1), .5f);
+  ast::Transform zeroBranch(
+      ast::Formula{ast::Parameter(0), ast::Parameter(0) + 1.f}, .1f);
+  ast::Transform firstPositive(
+      ast::Formula{ast::Parameter(0), ast::Parameter(0) + 2.f}, .3f);
+  ast::Transform secondPositive(
+      ast::Formula{ast::Parameter(0), ast::Parameter(0) + 3.f}, .7f);
+  ast::Transform trailingZero(
+      ast::Formula{ast::Parameter(0), ast::Parameter(0) + 4.f}, 0.f);
+  ast::TransformVariant transform =
+      ast::RandomChoiceTransform{{zeroBranch, 0.0},
+                                 {firstPositive, 0.4},
+                                 {secondPositive, 0.6},
+                                 {trailingZero, 0.0}};
+  TransformParams params;
+  params[TransformIndex{0}] = {100.f};
+  params[TransformIndex{1}] = {10.f};
+  params[TransformIndex{2}] = {20.f};
+  params[TransformIndex{3}] = {200.f};
 
   // choice slightly above sum due to FP rounding must fall back to last
   // positive branch (index 2), never trailing zero-weight branch or throwing.
-  rng->setDouble(1.0001);
-  EXPECT_EQ(Particle(20.f, 23.f, .7f),
-            interpreter.interpret(input, transform, params));
+  Particle actual = interpreter.interpret(input, transform, params);
+
+  EXPECT_EQ(Particle(20.f, 23.f, .7f), actual);
 }
 
 TEST_F(TransformInterpreterTest, InterpretsWeightedSumTransform) {

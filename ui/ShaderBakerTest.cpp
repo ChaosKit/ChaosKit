@@ -89,13 +89,14 @@ TEST(ShaderBakerTest, CompilesAndBakesEveryFormulaAndColoringMethod) {
       for (bool withCamera : {false, true}) {
         const core::CameraSystem system =
             buildBlendSystem(formulaType, coloringType, withCamera);
+        QString error;
+
         const core::CompiledGpuSystem compiled =
             core::GpuSystemCompiler::compile(system);
-
-        QString error;
         const QShader shader = RhiShaderBaker::bake(
             QShader::ComputeStage,
             QByteArray::fromStdString(compiled.computeShaderSource), &error);
+
         EXPECT_TRUE(shader.isValid())
             << "Failed baking formula="
             << std::string(magic_enum::enum_name(formulaType))
@@ -109,59 +110,72 @@ TEST(ShaderBakerTest, CompilesAndBakesEveryFormulaAndColoringMethod) {
 
 TEST(ShaderBakerTest, CompilesAndBakesAllUnaryAndBinaryAstOperators) {
   using namespace ast::helpers;
+
   const ast::Input ix(ast::Input::X);
   const ast::Input iy(ast::Input::Y);
-
   const ast::Expression allUnary = sin(ix) + cos(iy) + tan(ix) + (-ix) +
                                    sqrt(abs(ix)) + atan(iy) + trunc(ix) +
                                    exp(ix) + floor(iy) + ceil(ix) + signum(iy) +
                                    (!ix) + frac(iy) + sinh(ix) + cosh(iy);
-
   const ast::Expression allBinary = ((ix + iy) - (ix * iy)) / (abs(iy) + 1.f) +
                                     pow(ix, 3.f) + (ix % (abs(iy) + 1.f)) +
                                     (gt(ix, 0.f) && lt(iy, 0.f)) +
                                     (eq(ix, iy) || lte(ix, iy)) + gte(ix, iy) +
                                     distance(ix, iy) + atan2(iy, ix) + random();
-
   const core::CameraSystem sys = {
       core::TransformSystem{ast::Transform(ast::Formula{allUnary, allBinary}),
                             {}},
       std::nullopt,
       core::Lifetime(),
   };
+  QString error;
 
   const core::CompiledGpuSystem compiled =
       core::GpuSystemCompiler::compile(sys);
-  QString error;
   const QShader shader = RhiShaderBaker::bake(
       QShader::ComputeStage,
       QByteArray::fromStdString(compiled.computeShaderSource), &error);
+
   EXPECT_TRUE(shader.isValid()) << error.toStdString();
   EXPECT_TRUE(error.isEmpty()) << error.toStdString();
 }
 
-TEST(ShaderBakerTest, BakesBuiltinComputeAndSsboToneMapperShaders) {
-  QString clearErr;
-  const QShader clearShader = RhiShaderBaker::bake(
-      QShader::ComputeStage, RhiComputeEngine::clearShaderSource(), &clearErr);
-  EXPECT_TRUE(clearShader.isValid()) << clearErr.toStdString();
-  EXPECT_TRUE(clearErr.isEmpty()) << clearErr.toStdString();
+TEST(ShaderBakerTest, BakesClearComputeShader) {
+  QString error;
 
-  QString initErr;
-  const QShader initShader = RhiShaderBaker::bake(
-      QShader::ComputeStage, RhiComputeEngine::initShaderSource(), &initErr);
-  EXPECT_TRUE(initShader.isValid()) << initErr.toStdString();
-  EXPECT_TRUE(initErr.isEmpty()) << initErr.toStdString();
+  const QShader shader = RhiShaderBaker::bake(
+      QShader::ComputeStage, RhiComputeEngine::clearShaderSource(), &error);
 
-  QString vsErr;
-  const QShader ssboVs = RhiToneMapper::bakeSsboVertexShader(&vsErr);
-  EXPECT_TRUE(ssboVs.isValid()) << vsErr.toStdString();
-  EXPECT_TRUE(vsErr.isEmpty()) << vsErr.toStdString();
+  EXPECT_TRUE(shader.isValid()) << error.toStdString();
+  EXPECT_TRUE(error.isEmpty()) << error.toStdString();
+}
 
-  QString fsErr;
-  const QShader ssboFs = RhiToneMapper::bakeSsboFragmentShader(&fsErr);
-  EXPECT_TRUE(ssboFs.isValid()) << fsErr.toStdString();
-  EXPECT_TRUE(fsErr.isEmpty()) << fsErr.toStdString();
+TEST(ShaderBakerTest, BakesInitComputeShader) {
+  QString error;
+
+  const QShader shader = RhiShaderBaker::bake(
+      QShader::ComputeStage, RhiComputeEngine::initShaderSource(), &error);
+
+  EXPECT_TRUE(shader.isValid()) << error.toStdString();
+  EXPECT_TRUE(error.isEmpty()) << error.toStdString();
+}
+
+TEST(ShaderBakerTest, BakesSsboVertexShader) {
+  QString error;
+
+  const QShader shader = RhiToneMapper::bakeSsboVertexShader(&error);
+
+  EXPECT_TRUE(shader.isValid()) << error.toStdString();
+  EXPECT_TRUE(error.isEmpty()) << error.toStdString();
+}
+
+TEST(ShaderBakerTest, BakesSsboFragmentShader) {
+  QString error;
+
+  const QShader shader = RhiToneMapper::bakeSsboFragmentShader(&error);
+
+  EXPECT_TRUE(shader.isValid()) << error.toStdString();
+  EXPECT_TRUE(error.isEmpty()) << error.toStdString();
 }
 
 }  // namespace

@@ -203,8 +203,7 @@ TEST_F(SystemProcessorTest, WarmUpDoesNotExceedLifetime) {
   ASSERT_EQ(expected, actual);
 }
 
-TEST_F(SystemProcessorTest,
-       MarksFiniteLifetimeParticleExpiredOnNonFiniteStepAndRevivesOnNextStep) {
+TEST_F(SystemProcessorTest, MarksFiniteLifetimeParticleExpiredOnNonFiniteStep) {
   using namespace ast::helpers;
 
   // x' = 1 / x (produces +Inf when x == 0), y' = 0, color' = input.color
@@ -213,21 +212,34 @@ TEST_F(SystemProcessorTest,
                      ast::Input(ast::Input::COLOR)),
       {}};
   SystemParticle input(Point(0.f, 0.f), .25f, 5, 0);
-
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(0);
-
   SystemProcessor processor(system, rng);
   processor.setMaxLifetime(5);
+
   SystemParticle actual = processor.process(input);
 
   EXPECT_EQ(actual.lifetime, 0);
   EXPECT_EQ(actual.warmup, 0);
   EXPECT_FALSE(std::isfinite(actual.x()));
+}
 
-  testing::Mock::VerifyAndClearExpectations(rng.get());
+TEST_F(SystemProcessorTest,
+       RevivesFiniteLifetimeParticleOnStepAfterNonFiniteExpiration) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {
+      ast::Transform(ast::Formula{1.f / ast::Input(ast::Input::X), 0.f},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  SystemProcessor processor(system, rng);
+  processor.setMaxLifetime(5);
+  SystemParticle expired =
+      processor.process(SystemParticle(Point(0.f, 0.f), .25f, 5, 0));
+  ASSERT_EQ(expired.lifetime, 0);
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(3).WillRepeatedly(Return(.5f));
 
-  SystemParticle revived = processor.process(actual);
+  SystemParticle revived = processor.process(expired);
+
   EXPECT_TRUE(std::isfinite(revived.x()));
   EXPECT_TRUE(std::isfinite(revived.y()));
   EXPECT_TRUE(std::isfinite(revived.color));
@@ -238,9 +250,8 @@ TEST_F(SystemProcessorTest,
   EXPECT_EQ(revived.warmup, 0);
 }
 
-TEST_F(
-    SystemProcessorTest,
-    MarksInfiniteLifetimeParticleExpiredOnNonFiniteStepAndRevivesOnNextStep) {
+TEST_F(SystemProcessorTest,
+       MarksInfiniteLifetimeParticleExpiredOnNonFiniteStep) {
   using namespace ast::helpers;
 
   // y' = sqrt(y) (produces NaN when y < 0)
@@ -250,17 +261,31 @@ TEST_F(
       {}};
   SystemParticle input(Point(0.f, -1.f), .25f,
                        SystemParticle::INFINITE_LIFETIME, 0);
-
   SystemProcessor processor(system, rng);
+
   SystemParticle actual = processor.process(input);
 
   EXPECT_EQ(actual.lifetime, 0);
   EXPECT_EQ(actual.warmup, 0);
   EXPECT_FALSE(std::isfinite(actual.y()));
+}
 
+TEST_F(SystemProcessorTest,
+       RevivesInfiniteLifetimeParticleOnStepAfterNonFiniteExpiration) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {
+      ast::Transform(ast::Formula{0.f, sqrt(ast::Input(ast::Input::Y))},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  SystemProcessor processor(system, rng);
+  SystemParticle expired = processor.process(SystemParticle(
+      Point(0.f, -1.f), .25f, SystemParticle::INFINITE_LIFETIME, 0));
+  ASSERT_EQ(expired.lifetime, 0);
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(3).WillRepeatedly(Return(.25f));
 
-  SystemParticle revived = processor.process(actual);
+  SystemParticle revived = processor.process(expired);
+
   EXPECT_TRUE(std::isfinite(revived.x()));
   EXPECT_TRUE(std::isfinite(revived.y()));
   EXPECT_TRUE(std::isfinite(revived.color));
@@ -277,22 +302,35 @@ TEST_F(SystemProcessorTest,
                             {}};
   SystemParticle input(Point(0.f, 0.f), 0.f, SystemParticle::INFINITE_LIFETIME,
                        0);
-
   SystemProcessor processor(system, rng);
+
   SystemParticle actual = processor.process(input);
 
   EXPECT_EQ(actual.lifetime, 0);
   EXPECT_EQ(actual.warmup, 0);
   EXPECT_FALSE(std::isfinite(actual.color));
+}
 
+TEST_F(SystemProcessorTest,
+       RevivesParticleAfterNonFiniteColorCoordinateExpiration) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {ast::Transform(ast::Formula{0.f, 0.f},
+                                           1.f / ast::Input(ast::Input::COLOR)),
+                            {}};
+  SystemProcessor processor(system, rng);
+  SystemParticle expired = processor.process(SystemParticle(
+      Point(0.f, 0.f), 0.f, SystemParticle::INFINITE_LIFETIME, 0));
+  ASSERT_EQ(expired.lifetime, 0);
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(3).WillRepeatedly(Return(.5f));
-  SystemParticle revived = processor.process(actual);
+
+  SystemParticle revived = processor.process(expired);
+
   EXPECT_FLOAT_EQ(revived.color, 2.f);
   EXPECT_EQ(revived.lifetime, SystemParticle::INFINITE_LIFETIME);
 }
 
-TEST_F(SystemProcessorTest,
-       NonFiniteWarmupStepExpiresImmediatelyAndRevivesOnNextStep) {
+TEST_F(SystemProcessorTest, NonFiniteWarmupStepExpiresImmediately) {
   using namespace ast::helpers;
 
   TransformSystem system = {
@@ -300,31 +338,43 @@ TEST_F(SystemProcessorTest,
                      ast::Input(ast::Input::COLOR)),
       {}};
   SystemParticle input(Point(0.f, 0.f), .25f, 10, 3);
-
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(0);
-
   SystemProcessor processor(system, rng);
   processor.setLifetimeRange(3, 10);
+
   SystemParticle actual = processor.process(input);
 
   EXPECT_EQ(actual.lifetime, 0);
   EXPECT_EQ(actual.warmup, 0);
   EXPECT_FALSE(std::isfinite(actual.x()));
+}
 
-  testing::Mock::VerifyAndClearExpectations(rng.get());
+TEST_F(SystemProcessorTest,
+       RevivesWithFullWarmupAfterNonFiniteWarmupExpiration) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {
+      ast::Transform(ast::Formula{1.f / ast::Input(ast::Input::X), 0.f},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  SystemProcessor processor(system, rng);
+  processor.setLifetimeRange(3, 10);
+  SystemParticle expired =
+      processor.process(SystemParticle(Point(0.f, 0.f), .25f, 10, 3));
+  ASSERT_EQ(expired.lifetime, 0);
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(3).WillRepeatedly(Return(.5f));
 
   // Revives to max_lifetime=10, runs 3 warmup steps + 1 plotted step => 6.
-  SystemParticle revived = processor.process(actual);
+  SystemParticle revived = processor.process(expired);
+
   EXPECT_TRUE(std::isfinite(revived.x()));
   EXPECT_EQ(revived.lifetime, 6);
   EXPECT_EQ(revived.warmup, 0);
 }
 
-TEST_F(SystemProcessorTest, SingleStepExecutesWarmUpAndRevivesCorrectly) {
+TEST_F(SystemProcessorTest, SingleStepReturnsFalseDuringWarmup) {
   using namespace ast::helpers;
 
-  // x' = x + 1, y' = y + 1
   TransformSystem system = {
       ast::Transform(ast::Formula{ast::Input(ast::Input::X) + 1.f,
                                   ast::Input(ast::Input::Y) + 1.f},
@@ -332,34 +382,65 @@ TEST_F(SystemProcessorTest, SingleStepExecutesWarmUpAndRevivesCorrectly) {
       {}};
   ON_CALL(*rng, randomFloat(_, _)).WillByDefault(Return(0.f));
   EXPECT_CALL(*rng, randomInt(3, 5)).WillOnce(Return(4));
-
   SystemProcessor processor(system, rng);
   processor.setLifetimeRange(2, 5);
-
   SystemParticle particle = processor.createParticle();
-  EXPECT_EQ(particle.lifetime, 4);
-  EXPECT_EQ(particle.warmup, 2);
 
-  // Warmup tick 1 & 2 return false.
-  EXPECT_FALSE(processor.step(particle));
-  EXPECT_EQ(particle.lifetime, 3);
-  EXPECT_EQ(particle.warmup, 1);
+  const bool firstPlotted = processor.step(particle);
+  const bool secondPlotted = processor.step(particle);
 
-  EXPECT_FALSE(processor.step(particle));
+  EXPECT_FALSE(firstPlotted);
+  EXPECT_FALSE(secondPlotted);
   EXPECT_EQ(particle.lifetime, 2);
   EXPECT_EQ(particle.warmup, 0);
+}
 
-  // Plotted ticks 3 & 4 return true.
-  EXPECT_TRUE(processor.step(particle));
-  EXPECT_FLOAT_EQ(particle.x(), 3.f);
-  EXPECT_EQ(particle.lifetime, 1);
+TEST_F(SystemProcessorTest, SingleStepPlotsAfterWarmupCompletes) {
+  using namespace ast::helpers;
 
-  EXPECT_TRUE(processor.step(particle));
+  TransformSystem system = {
+      ast::Transform(ast::Formula{ast::Input(ast::Input::X) + 1.f,
+                                  ast::Input(ast::Input::Y) + 1.f},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  ON_CALL(*rng, randomFloat(_, _)).WillByDefault(Return(0.f));
+  EXPECT_CALL(*rng, randomInt(3, 5)).WillOnce(Return(4));
+  SystemProcessor processor(system, rng);
+  processor.setLifetimeRange(2, 5);
+  SystemParticle particle = processor.createParticle();
+  ASSERT_FALSE(processor.step(particle));
+  ASSERT_FALSE(processor.step(particle));
+
+  const bool thirdPlotted = processor.step(particle);
+  const float thirdX = particle.x();
+  const int thirdLifetime = particle.lifetime;
+  const bool fourthPlotted = processor.step(particle);
+
+  EXPECT_TRUE(thirdPlotted);
+  EXPECT_FLOAT_EQ(thirdX, 3.f);
+  EXPECT_EQ(thirdLifetime, 1);
+  EXPECT_TRUE(fourthPlotted);
   EXPECT_FLOAT_EQ(particle.x(), 4.f);
   EXPECT_EQ(particle.lifetime, 0);
+}
 
-  // Tick 5 revives with max_lifetime=5, warmup=2 -> executes 1st warmup tick.
-  EXPECT_FALSE(processor.step(particle));
+TEST_F(SystemProcessorTest, SingleStepRevivesExpiredParticleIntoWarmup) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {
+      ast::Transform(ast::Formula{ast::Input(ast::Input::X) + 1.f,
+                                  ast::Input(ast::Input::Y) + 1.f},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  ON_CALL(*rng, randomFloat(_, _)).WillByDefault(Return(0.f));
+  SystemProcessor processor(system, rng);
+  processor.setLifetimeRange(2, 5);
+  SystemParticle particle(Point(4.f, 4.f), 0.f, 0, 0);
+
+  // Revives with max_lifetime=5, warmup=2 -> executes 1st warmup tick.
+  const bool plotted = processor.step(particle);
+
+  EXPECT_FALSE(plotted);
   EXPECT_FLOAT_EQ(particle.x(), 1.f);
   EXPECT_EQ(particle.lifetime, 4);
   EXPECT_EQ(particle.warmup, 1);
@@ -372,18 +453,20 @@ TEST_F(SystemProcessorTest, SingleStepNeverPlotsWhenWarmUpEqualsMaxLifetime) {
       ast::Transform(ast::Formula{ast::Input(ast::Input::X) + 1.f, 0.f}), {}};
   ON_CALL(*rng, randomFloat(_, _)).WillByDefault(Return(0.f));
   EXPECT_CALL(*rng, randomInt(2, 2)).WillOnce(Return(2));
-
   SystemProcessor processor(system, rng);
   processor.setLifetimeRange(2, 2);
-
   SystemParticle particle = processor.createParticle();
+
+  bool anyPlotted = false;
   for (int i = 0; i < 6; ++i) {
-    EXPECT_FALSE(processor.step(particle));
+    anyPlotted = anyPlotted || processor.step(particle);
   }
+
+  EXPECT_FALSE(anyPlotted);
 }
 
 TEST_F(SystemProcessorTest,
-       SingleStepNonFiniteExpiresUnderInfiniteLifetimeAndRevivesNextTick) {
+       SingleStepNonFiniteExpiresParticleUnderInfiniteLifetime) {
   using namespace ast::helpers;
 
   TransformSystem system = {
@@ -392,15 +475,33 @@ TEST_F(SystemProcessorTest,
       {}};
   SystemParticle particle(Point(0.f, 0.f), .25f,
                           SystemParticle::INFINITE_LIFETIME, 0);
-
   SystemProcessor processor(system, rng);
-  EXPECT_FALSE(processor.step(particle));
+
+  const bool plotted = processor.step(particle);
+
+  EXPECT_FALSE(plotted);
   EXPECT_EQ(particle.lifetime, 0);
   EXPECT_EQ(particle.warmup, 0);
   EXPECT_FALSE(std::isfinite(particle.x()));
+}
 
+TEST_F(SystemProcessorTest,
+       SingleStepRevivesNonFiniteExpiredParticleOnNextTick) {
+  using namespace ast::helpers;
+
+  TransformSystem system = {
+      ast::Transform(ast::Formula{1.f / ast::Input(ast::Input::X), 0.f},
+                     ast::Input(ast::Input::COLOR)),
+      {}};
+  SystemParticle particle(Point(0.f, 0.f), .25f,
+                          SystemParticle::INFINITE_LIFETIME, 0);
+  SystemProcessor processor(system, rng);
+  ASSERT_FALSE(processor.step(particle));
   EXPECT_CALL(*rng, randomFloat(_, _)).Times(3).WillRepeatedly(Return(.5f));
-  EXPECT_TRUE(processor.step(particle));
+
+  const bool plotted = processor.step(particle);
+
+  EXPECT_TRUE(plotted);
   EXPECT_FLOAT_EQ(particle.x(), 2.f);
   EXPECT_EQ(particle.lifetime, SystemParticle::INFINITE_LIFETIME);
 }
