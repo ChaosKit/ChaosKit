@@ -32,7 +32,11 @@ APT_PACKAGES=(
   libxcb-shape0
   libxcb-xinerama0
   libxcb-xkb1
+  libxkbcommon-dev
   libxkbcommon-x11-0
+  libvulkan-dev
+  libvulkan1
+  mesa-vulkan-drivers
   xvfb
   clang-format
 )
@@ -66,21 +70,27 @@ if ! command -v cmake-format >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/cmake
   fi
 fi
 
-if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ] || [ ! -x "${QT_DIR}/bin/qmllint" ]; then
+if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ] \
+  || [ ! -f "${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" ] \
+  || [ ! -x "${QT_DIR}/bin/qmllint" ]; then
   mkdir -p "${QT_INSTALL_ROOT}"
   (
     cd "${TMPDIR:-/tmp}"
     if command -v uvx >/dev/null 2>&1; then
-      uvx --from aqtinstall aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64
+      uvx --from aqtinstall aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools
     else
       python3 -m pip install --user --quiet aqtinstall
-      python3 -m aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64
+      python3 -m aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools
     fi
   )
 fi
 
 if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ]; then
   echo "Error: Qt6Config.cmake not found at ${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" >&2
+  exit 1
+fi
+if [ ! -f "${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" ]; then
+  echo "Error: Qt6ShaderToolsConfig.cmake not found at ${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" >&2
   exit 1
 fi
 if [ ! -x "${QT_DIR}/bin/qmllint" ]; then
