@@ -41,6 +41,10 @@ namespace chaoskit::core {
 
 namespace {
 
+// Fixed 64-byte (4 x vec4) std140 header shared by both the particle-init and
+// main compute shaders. 64-bit values (seed, tickOffset) are split into Lo/Hi
+// uint32 pairs so generated shaders stay portable across Vulkan, Metal, and
+// D3D without requiring 64-bit integer shader extensions.
 struct UniformHeader {
   uint32_t width;
   uint32_t height;
@@ -71,12 +75,17 @@ std::string formatHexUint32(uint32_t value) {
   return std::string(buf);
 }
 
+// GLSL has no literal syntax for NaN/Inf, so non-finite AST float literals are
+// reconstructed from their exact IEEE-754 bit pattern.
 std::string formatNonFiniteGlslFloat(float value) {
   uint32_t bits = 0;
   std::memcpy(&bits, &value, sizeof(bits));
   return "uintBitsToFloat(0x" + formatHexUint32(bits) + "u)";
 }
 
+// Formats a finite float32 with full round-trip precision (%.9g), guarantees a
+// float token (appending ".0" when needed so GLSL does not parse it as int),
+// and parenthesizes negative literals to avoid unary-minus precedence issues.
 std::string formatFiniteGlslFloat(float value) {
   char buf[32];
   std::snprintf(buf, sizeof(buf), "%.9g", static_cast<double>(value));
@@ -101,6 +110,9 @@ std::string formatGlslFloat(float value) {
   return formatFiniteGlslFloat(value);
 }
 
+// Addresses scalar float `floatIndex` inside `vec4 u.packedFloats[]`.
+// Packing 4 scalars per vec4 avoids std140's 16-byte array-element stride
+// padding, which would otherwise waste 75% of the uniform buffer.
 std::string uniformFloatExpr(uint32_t floatIndex) {
   static constexpr char kSwizzle[4] = {'x', 'y', 'z', 'w'};
   return "u.packedFloats[" + std::to_string(floatIndex / 4u) + "]." +
@@ -112,6 +124,18 @@ void appendExpressionStructure(const ast::Expression& expr, std::string& out);
 void appendTransformStructure(const ast::Transform& transform,
                               std::string& out);
 
+// StructuralExpressionVisitor and StructuralTransformVisitor serialize a
+// CameraSystem's AST topology into a canonical string cache key used for:
+//   1. GPU compute pipeline caching (reusing a compiled shader whenever only
+//      continuous values change, and recompiling on structural AST edits).
+//   2. Validating in packUniforms() that a CameraSystem matches a
+//   UniformLayout.
+//
+// Float literals are encoded as raw IEEE-754 hex bits (preserving -0.0/NaN)
+// and variable names are length-prefixed so arbitrary characters cannot collide
+// with delimiters. TransformParams values, branch weights, and Lifetime bounds
+// are intentionally omitted because they live in the UBO rather than the
+// shader.
 class StructuralExpressionVisitor {
  public:
   explicit StructuralExpressionVisitor(std::string& out) : out_(out) {}
@@ -162,6 +186,9 @@ void appendExpressionStructure(const ast::Expression& expr, std::string& out) {
   ast::apply_visitor(StructuralExpressionVisitor(out), expr);
 }
 
+// Companion to StructuralExpressionVisitor: encodes transform node kinds,
+// child arities, formula variable declarations, and coloring expressions for
+// the pipeline cache key while omitting continuous weights and parameters.
 class StructuralTransformVisitor {
  public:
   explicit StructuralTransformVisitor(std::string& out) : out_(out) {}
@@ -217,6 +244,8 @@ void appendTransformStructure(const ast::Transform& transform,
   out += ')';
 }
 
+// Identifies a single AST Parameter(paramIndex) slot so repeated references to
+// the same parameter within a formula share one UBO float.
 struct ParamKey {
   TransformTarget target;
   size_t paramIndex = 0;
@@ -229,9 +258,12 @@ struct ParamKey {
 struct ParamKeyHash {
   size_t operator()(const ParamKey& key) const noexcept {
     size_t h = key.target.index.hash();
+    // Standard boost::hash_combine mix (0x9e3779b9 = floor(2^32 / phi)).
     h ^= std::hash<size_t>{}(key.paramIndex) + 0x9e3779b9U + (h << 6U) +
          (h >> 2U);
     if (key.target.scope == TransformScope::Camera) {
+      // Domain-separate Camera scope from System scope (FxHash 64-bit
+      // constant).
       h ^= 0x517cc1b727220a95ULL;
     }
     return h;
@@ -675,6 +707,9 @@ void ShaderBuilder::emitTransform(std::ostringstream& code,
        << colorExpr << ");\n";
 }
 
+// Walks the AST in the exact same pre-order as ShaderBuilder to populate
+// RandomChoiceTransform cumulative thresholds and WeightedSumTransform weights
+// into their UniformLayout slots without recompiling the shader.
 class WeightCollector {
  public:
   WeightCollector(TransformScope scope, const UniformLayout& layout,
@@ -745,6 +780,12 @@ class WeightCollector {
   }
 
  private:
+  // Packs normalized cumulative probabilities for GPU `roll <= threshold`
+  // selection, mirroring TransformInterpreter's CPU semantics:
+  //   - Non-positive branches receive -1.0f (never matched by roll in [0, 1)).
+  //   - The last positive branch (`lastPositive`) receives 2.0f (> 1.0f) so
+  //     float32 rounding never misses it or falls into a trailing zero branch.
+  //   - All-non-positive weights fill every slot with -1.0f (shader no-op).
   void packRandomChoiceWeights(const std::vector<double>& weights, size_t count,
                                uint32_t floatOffset) {
     double total = 0.0;
@@ -819,6 +860,8 @@ layout(std430, binding = 1) buffer ParticleBuffer {
     GpuParticle particles[];
 } particlePool;
 
+// Emulates 32x32 -> 64-bit unsigned multiply via 16-bit half-products for
+// portability across Vulkan, Metal, and D3D via SPIRV-Cross.
 void ck_umul32(uint a, uint b, out uint hi, out uint lo) {
     uint a0 = a & 0xffffu;
     uint a1 = a >> 16u;
@@ -833,6 +876,10 @@ void ck_umul32(uint a, uint b, out uint hi, out uint lo) {
     hi = p11 + (p01 >> 16u) + (p10 >> 16u) + (mid >> 16u);
 }
 
+// Philox-4x32-10 counter-based parallel PRNG (Salmon et al., SC '11).
+// Multipliers 0xd2511f53 / 0xcd9e8d57 and Weyl key increments
+// 0x9e3779b9 (floor(2^32 * (phi - 1))) / 0xbb67ae85 (floor(2^32 * (sqrt(3) - 1)))
+// are the official Philox-4x32 constants.
 uvec4 ck_philox4x32(uvec4 ctr, uvec2 key) {
     for (int r = 0; r < 10; ++r) {
         uint hi0;
@@ -856,10 +903,13 @@ void main() {
         return;
     }
 
+    // Reserved counter (gid, 0xffffffff, 0xffffffff, 0) separates particle
+    // initialization draws from per-tick simulation counters.
     uvec4 r = ck_philox4x32(
         uvec4(gid, 0xffffffffu, 0xffffffffu, 0u),
         uvec2(u.seedLo, u.seedHi));
 
+    // Scale top 24 bits by 2^-24 (5.9604644775390625e-8) into uniform [0, 1).
     float x = (float(r.x >> 8u) * 5.9604644775390625e-8) * 2.0 - 1.0;
     float y = (float(r.y >> 8u) * 5.9604644775390625e-8) * 2.0 - 1.0;
     float color = float(r.z >> 8u) * 5.9604644775390625e-8;
@@ -902,14 +952,20 @@ layout(binding = 4) uniform sampler2D colorMapLut;
 
 shared uint s_plotted[64];
 
+// Bit-mask IEEE-754 exponent (0x7f800000 = all 1s -> Inf/NaN) rather than
+// relying on GLSL isnan()/isinf(), which fast-math drivers may optimize away.
 bool ck_isfinite(float x) {
     return (floatBitsToUint(x) & 0x7f800000u) != 0x7f800000u;
 }
 
+// IEEE-754 sign bit (0x80000000), matching CPU std::signbit (-0.0 -> -1.0).
 float ck_signum(float x) {
     return ((floatBitsToUint(x) & 0x80000000u) != 0u) ? -1.0 : 1.0;
 }
 
+// Safe math wrappers: GPUs leave ops like sqrt(negative), pow(negative, n),
+// div-by-zero, or atan(0, 0) undefined instead of guaranteeing IEEE NaN.
+// Any invalid domain flips `valid = false` so the tick expires cleanly.
 float ck_sqrt(float x, inout bool valid) {
     if (x < 0.0 || !ck_isfinite(x)) {
         valid = false;
@@ -1011,6 +1067,10 @@ uint ck_lane(uvec4 v, uint lane) {
     return v.w;
 }
 
+// Two RNG modes:
+//   - Seeded: stateless Philox(gid, tickLo, tickHi, drawBlock), making output
+//     invariant to how ticks are batched across dispatches.
+//   - Unseeded: persistent 64-bit per-particle counter saved across frames.
 uint ck_next_u32(inout CkRng rng) {
     if (u.seededMode != 0u) {
         uint block = rng.drawSubIndex >> 2u;
@@ -1037,10 +1097,12 @@ uint ck_next_u32(inout CkRng rng) {
     return word;
 }
 
+// Uniform float in [0, 1) using top 24 bits * 2^-24 (float32 mantissa width).
 float ck_rand01(inout CkRng rng) {
     return float(ck_next_u32(rng) >> 8u) * 5.9604644775390625e-8;
 }
 
+// Emulates 64-bit unsigned atomic add via two 32-bit words (low + carry).
 void ck_atomicAdd64(uint wordIdx, uint val) {
     if (val == 0u) {
         return;
@@ -1108,6 +1170,8 @@ CompiledGpuSystem GpuSystemCompiler::compile(const CameraSystem& cameraSystem) {
 
         CkRng rng;
         rng.ctr = uvec4(uint(gp.lifeWarmupRng.z), uint(gp.lifeWarmupRng.w), gid, 0u);
+        // Mix gid with golden-ratio constant 0x9e3779b9 in unseeded mode so
+        // each GPU thread receives an independent Philox key.
         rng.key = (u.seededMode != 0u)
                       ? uvec2(u.seedLo, u.seedHi)
                       : uvec2(u.seedLo ^ gid, u.seedHi ^ (gid * 0x9e3779b9u));
@@ -1184,11 +1248,14 @@ CompiledGpuSystem GpuSystemCompiler::compile(const CameraSystem& cameraSystem) {
                 uint ix = uint(fx);
                 uint iy = uint(fy);
                 if (ix < u.width && iy < u.height) {
+                    // Sample 1024-texel LUT at texel centers to avoid edge bias.
                     float lutCoord =
                         (clamp(camOut.z, 0.0, 1.0) * 1023.0 + 0.5) / 1024.0;
                     vec4 rgba = clamp(
                         textureLod(colorMapLut, vec2(lutCoord, 0.5), 0.0),
                         vec4(0.0), vec4(1.0));
+                    // 8 uint32 words/pixel = 4 channels (R, G, B, hits) stored
+                    // as 64-bit unsigned fixed-point scaled by 2^24 (16777216).
                     uint base = (iy * u.width + ix) * 8u;
                     uint rFixed = uint(round(rgba.r * 16777216.0));
                     uint gFixed = uint(round(rgba.g * 16777216.0));
@@ -1206,6 +1273,8 @@ CompiledGpuSystem GpuSystemCompiler::compile(const CameraSystem& cameraSystem) {
             lifetime, warmup, int(rng.ctr.x), int(rng.ctr.y));
     }
 
+    // Parallel tree reduction across the 64-thread workgroup so only thread 0
+    // issues the global 64-bit atomicAdd to CounterBuffer.
     s_plotted[gl_LocalInvocationIndex] = localPlotted;
     barrier();
     for (uint stride = 32u; stride > 0u; stride >>= 1u) {
