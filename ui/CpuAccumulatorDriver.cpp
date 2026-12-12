@@ -10,6 +10,7 @@
 #include <optional>
 #include <ratio>
 #include <thread>
+#include <type_traits>
 #include <utility>
 #include <vector>
 #include "core/CameraSystem.h"
@@ -166,59 +167,57 @@ void CpuAccumulatorDriver::snapshot(core::HistogramBuffer& bufferOut,
   }
 }
 
-void CpuAccumulatorDriver::setSystem(const core::CameraSystem& system) {
+template <typename Fn>
+void CpuAccumulatorDriver::updateAndInvalidate(Fn&& mutate) {
   {
     std::lock_guard<std::mutex> lock(mutex_);
-    system_ = system;
+    if constexpr (std::is_same_v<std::invoke_result_t<Fn>, bool>) {
+      if (!mutate()) {
+        return;
+      }
+    } else {
+      mutate();
+    }
     ++generation_;
     ++snapshotVersion_;
-    committedBuffer_.clear();
+    if (committedBuffer_.width() != width_ ||
+        committedBuffer_.height() != height_) {
+      committedBuffer_.resize(width_, height_);
+    } else {
+      committedBuffer_.clear();
+    }
     committedPlottedIterations_ = 0;
   }
   cv_.notify_one();
+}
+
+void CpuAccumulatorDriver::setSystem(const core::CameraSystem& system) {
+  updateAndInvalidate([&]() { system_ = system; });
 }
 
 void CpuAccumulatorDriver::clearSystem() {
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    system_.reset();
-    ++generation_;
-    ++snapshotVersion_;
-    committedBuffer_.clear();
-    committedPlottedIterations_ = 0;
-  }
-  cv_.notify_one();
+  updateAndInvalidate([&]() { system_.reset(); });
 }
 
 void CpuAccumulatorDriver::setColorMap(const core::ColorMap* colorMap) {
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
+  updateAndInvalidate([&]() {
     if (colorMap_ == colorMap) {
-      return;
+      return false;
     }
     colorMap_ = colorMap;
-    ++generation_;
-    ++snapshotVersion_;
-    committedBuffer_.clear();
-    committedPlottedIterations_ = 0;
-  }
-  cv_.notify_one();
+    return true;
+  });
 }
 
 void CpuAccumulatorDriver::setSize(uint32_t width, uint32_t height) {
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
+  updateAndInvalidate([&]() {
     if (width_ == width && height_ == height) {
-      return;
+      return false;
     }
     width_ = width;
     height_ = height;
-    ++generation_;
-    ++snapshotVersion_;
-    committedBuffer_.resize(width, height);
-    committedPlottedIterations_ = 0;
-  }
-  cv_.notify_one();
+    return true;
+  });
 }
 
 void CpuAccumulatorDriver::setRunning(bool running) {
@@ -237,14 +236,7 @@ void CpuAccumulatorDriver::setRunning(bool running) {
 }
 
 void CpuAccumulatorDriver::clear() {
-  {
-    std::lock_guard<std::mutex> lock(mutex_);
-    ++generation_;
-    ++snapshotVersion_;
-    committedBuffer_.clear();
-    committedPlottedIterations_ = 0;
-  }
-  cv_.notify_one();
+  updateAndInvalidate([]() {});
 }
 
 void CpuAccumulatorDriver::workerLoop(size_t workerIndex) {

@@ -59,6 +59,8 @@ class CpuAccumulatorDriver : public QObject {
   static uint64_t mergeWorkerHistograms(
       const std::vector<std::unique_ptr<WorkerSlot>>& workerSlots,
       core::HistogramBuffer& stagingBuffer);
+  template <typename Fn>
+  void updateAndInvalidate(Fn&& mutate);
   void coordinatorLoop();
   void workerLoop(size_t workerIndex);
 
