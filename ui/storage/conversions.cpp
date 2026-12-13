@@ -1,6 +1,6 @@
 #include "conversions.h"
 #include <cstdint>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include <string>
 #include <vector>
 #include "ast/transforms.h"

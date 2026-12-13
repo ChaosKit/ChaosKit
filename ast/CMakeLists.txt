@@ -36,7 +36,4 @@ add_library(
   TransformWithWeight.h
   VariableDeclaration.h
   WeightedSumTransform.h)
-target_link_libraries(
-  ast
-  PUBLIC ast_expression variant
-  PRIVATE magic_enum)
+target_link_libraries(ast PUBLIC ast_expression variant)

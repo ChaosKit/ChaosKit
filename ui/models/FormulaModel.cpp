@@ -1,7 +1,7 @@
 #include "FormulaModel.h"
 #include <QRandomGenerator64>
 #include <algorithm>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include <random>
 #include "library/util.h"
 

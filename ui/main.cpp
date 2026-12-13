@@ -10,7 +10,7 @@
 #include <QQuickStyle>
 #include <QRegularExpression>
 #include <QtGui/QTransform>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include "ColorMap.h"
 #include "ColorMapPreviewProvider.h"
 #include "EngineManager.h"

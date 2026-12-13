@@ -1,5 +1,5 @@
 #include "expression_debug.h"
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include "common_debug.h"
 
 namespace chaoskit::ast {

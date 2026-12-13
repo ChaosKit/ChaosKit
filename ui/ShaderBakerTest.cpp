@@ -3,7 +3,7 @@
 #include <rhi/qshader.h>
 #include <QByteArray>
 #include <QString>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 
 #include <cstdint>
 #include <optional>

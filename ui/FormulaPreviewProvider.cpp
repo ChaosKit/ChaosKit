@@ -6,7 +6,7 @@
 #include <QRunnable>
 #include <QSize>
 #include <limits>
-#include <magic_enum.hpp>
+#include <magic_enum/magic_enum.hpp>
 #include <memory>
 #include <string>
 #include <unordered_set>

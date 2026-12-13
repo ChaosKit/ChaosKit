@@ -9,7 +9,7 @@ ChaosKit is a set of libraries and tools to generate pictures with [iterated fun
 To build ChaosKit, you need the following:
 
 -   a C++17 compiler (Clang, GCC, MSVC 2019+)
--   CMake 3.20 or newer
+-   CMake 3.28 or newer
 -   [Ninja](https://ninja-build.org/) (recommended) or Make
 
 To build the UI, you need additionally the following:
