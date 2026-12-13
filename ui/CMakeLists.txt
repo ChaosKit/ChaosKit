@@ -1,3 +1,5 @@
+# ui_core intentionally uses Qt RHI and ShaderTools private headers.
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(
   Qt6 REQUIRED
   COMPONENTS Core

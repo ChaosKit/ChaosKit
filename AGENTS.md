@@ -20,10 +20,11 @@ Targets in `Makefile` source `.envrc` automatically when present (see `.envrc.sa
 
 - **Configure**: `make configure`
 - **Build**: `make build`
-- **Test (all, requires GPU/display)**: `make test`
-- **Test (CPU unit tests, sandbox-safe)**: `make test-unit`
+- **Test (all, native display/GPU)**: `make test`
+- **Test (all, headless Linux via Xvfb + Mesa)**: `make test-headless`
+- **Test (CPU unit tests only, fast)**: `make test-unit`
 - **Lint (staged/working tree)**: `make lint`
-- **Format**: `make format`
+- **Format (staged/working tree)**: `make format` (`make format-all` for the whole repo)
 
 ## Testing
 

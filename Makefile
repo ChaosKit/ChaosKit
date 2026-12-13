@@ -1,5 +1,6 @@
 PRESET ?= debug
 DIFF_RANGE ?=
+CMAKE_ARGS ?=
 
 CPP_LINT := .agents/skills/qt-cpp-review/references/lint-scripts/qt_review_lint.py
 QML_LINT := .agents/skills/qt-qml-review/references/lint-scripts/qt_qml_lint.py
@@ -15,11 +16,11 @@ else \
 fi
 endef
 
-.PHONY: configure build test test-unit lint lint-cpp lint-qml format-check format hooks
+.PHONY: configure build test test-headless test-unit lint lint-cpp lint-qml format-check format format-all hooks
 
 configure:
 	@if [ -f .envrc ]; then . ./.envrc; fi; \
-	cmake --preset "$(PRESET)"
+	cmake --preset "$(PRESET)" $(CMAKE_ARGS)
 
 build:
 	@if [ -f .envrc ]; then . ./.envrc; fi; \
@@ -27,6 +28,9 @@ build:
 
 test:
 	ctest --preset "$(PRESET)"
+
+test-headless:
+	LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1024x768x24 +extension GLX +render -noreset" ctest --preset "$(PRESET)"
 
 test-unit:
 	ctest --preset "$(PRESET)" -LE gpu
@@ -71,6 +75,23 @@ format-check:
 	exit $$STATUS
 
 format:
+	@RANGE=$$($(resolve_diff_range)); \
+	CPP_FILES=$$(git diff --name-only --diff-filter=ACMR "$$RANGE" -- '*.cpp' '*.h' '*.hpp' ':!.agents/' ':!.idea/'); \
+	if [ -n "$$CPP_FILES" ]; then \
+		if ! command -v clang-format >/dev/null 2>&1; then \
+			echo "clang-format not found on PATH" >&2; exit 1; \
+		fi; \
+		clang-format -i $$CPP_FILES; \
+	fi; \
+	CMAKE_FILES=$$(git diff --name-only --diff-filter=ACMR "$$RANGE" -- 'CMakeLists.txt' '**/CMakeLists.txt' '*.cmake' ':!.agents/' ':!.idea/'); \
+	if [ -n "$$CMAKE_FILES" ]; then \
+		if ! command -v cmake-format >/dev/null 2>&1; then \
+			echo "cmake-format not found on PATH" >&2; exit 1; \
+		fi; \
+		cmake-format -i $$CMAKE_FILES; \
+	fi
+
+format-all:
 	@if command -v clang-format >/dev/null 2>&1; then \
 		git ls-files -z '*.cpp' '*.h' '*.hpp' ':!.agents/' ':!.idea/' | xargs -0 clang-format -i; \
 	else \

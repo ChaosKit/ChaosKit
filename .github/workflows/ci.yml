@@ -61,10 +61,10 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.12.0"
-          modules: qtshadertools
+          modules: qtshadertools qttasktree
 
       - name: Configure CMake
-        run: make configure
+        run: make configure CMAKE_ARGS="-Werror=deprecated"
 
       - name: Build
         run: make build
@@ -72,7 +72,7 @@ jobs:
       - name: Run CTest
         run: |
           if [ "${{ runner.os }}" = "Linux" ]; then
-            LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1024x768x24 +extension GLX +render -noreset" make test
+            make test-headless
           else
             make test
           fi

@@ -70,17 +70,42 @@ if ! command -v cmake-format >/dev/null 2>&1 && [ ! -x "${HOME}/.local/bin/cmake
   fi
 fi
 
+export PATH="${HOME}/.local/bin:${PATH}"
+
+CMAKE_MIN_MAJOR="${CMAKE_MIN_MAJOR:-4}"
+current_cmake_major() {
+  if command -v cmake >/dev/null 2>&1; then
+    cmake --version | awk 'NR==1 { split($3, v, "."); print v[1] + 0 }'
+  else
+    echo 0
+  fi
+}
+
+if [ "$(current_cmake_major)" -lt "${CMAKE_MIN_MAJOR}" ]; then
+  if command -v uv >/dev/null 2>&1; then
+    uv tool install --quiet cmake
+  else
+    python3 -m pip install --user --quiet cmake
+  fi
+fi
+
+if [ "$(current_cmake_major)" -lt "${CMAKE_MIN_MAJOR}" ]; then
+  echo "Error: cmake >= ${CMAKE_MIN_MAJOR}.0 not found on PATH" >&2
+  exit 1
+fi
+
 if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ] \
   || [ ! -f "${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" ] \
+  || [ ! -f "${QT_DIR}/lib/cmake/Qt6TaskTree/Qt6TaskTreeConfig.cmake" ] \
   || [ ! -x "${QT_DIR}/bin/qmllint" ]; then
   mkdir -p "${QT_INSTALL_ROOT}"
   (
     cd "${TMPDIR:-/tmp}"
     if command -v uvx >/dev/null 2>&1; then
-      uvx --from aqtinstall aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools
+      uvx --from aqtinstall aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools qttasktree
     else
       python3 -m pip install --user --quiet aqtinstall
-      python3 -m aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools
+      python3 -m aqt install-qt -O "${QT_INSTALL_ROOT}" linux desktop "${QT_VERSION}" linux_gcc_64 -m qtshadertools qttasktree
     fi
   )
 fi
@@ -91,6 +116,10 @@ if [ ! -f "${QT_DIR}/lib/cmake/Qt6/Qt6Config.cmake" ]; then
 fi
 if [ ! -f "${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" ]; then
   echo "Error: Qt6ShaderToolsConfig.cmake not found at ${QT_DIR}/lib/cmake/Qt6ShaderTools/Qt6ShaderToolsConfig.cmake" >&2
+  exit 1
+fi
+if [ ! -f "${QT_DIR}/lib/cmake/Qt6TaskTree/Qt6TaskTreeConfig.cmake" ]; then
+  echo "Error: Qt6TaskTreeConfig.cmake not found at ${QT_DIR}/lib/cmake/Qt6TaskTree/Qt6TaskTreeConfig.cmake" >&2
   exit 1
 fi
 if [ ! -x "${QT_DIR}/bin/qmllint" ]; then
@@ -180,4 +209,8 @@ if [ -n "\$QT_DIR" ]; then
   export PATH="\${QT_DIR}/bin:\$PATH"
 fi
 EOF
+fi
+
+if git -C "${REPO_ROOT}" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "${REPO_ROOT}" config core.hooksPath .githooks
 fi
