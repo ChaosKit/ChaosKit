@@ -52,6 +52,7 @@ float ColoringMethodModel::parameter() const {
     case ColoringMethod::kDistance:
       return proto_->distance();
   }
+  return 0.f;
 }
 
 void ColoringMethodModel::setParameter(float param) {

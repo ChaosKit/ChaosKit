@@ -161,7 +161,7 @@ TEST_F(StoreTest, UpdateReturnsWhatTheUpdaterReturns) {
   Store<Simple> store;
   Id id = store.create<Simple>();
 
-  int result = store.update<Simple>(id, [](Simple *s) { return 42; });
+  int result = store.update<Simple>(id, [](Simple *) { return 42; });
 
   EXPECT_EQ(42, result);
 }
@@ -179,7 +179,7 @@ TEST_F(StoreTest, ThrowsWhenUpdatingDifferentTypeThanStoredInId) {
   Store<Simple> store;
   Id differentType{2137, 2};
 
-  EXPECT_THROW(store.update<Simple>(differentType, [](Simple *s) {}),
+  EXPECT_THROW(store.update<Simple>(differentType, [](Simple *) {}),
                IdTypeMismatchError);
 }
 
@@ -333,7 +333,7 @@ TEST_F(StoreTest, AbortsTransactionOnUpdateFailure) {
 
   bool success = store.transaction([&store]() {
     Id invalid;
-    store.update<Simple>(invalid, [](Simple *s) {});
+    store.update<Simple>(invalid, [](Simple *) {});
   });
 
   EXPECT_FALSE(success);

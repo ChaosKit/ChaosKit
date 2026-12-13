@@ -8,6 +8,7 @@ class Point {
   Point() : x_(0), y_(0) {}
   Point(float x, float y) : x_(x), y_(y) {}
   Point(const Point &) = default;
+  Point &operator=(const Point &) = default;
 
   float x() const { return x_; }
   float y() const { return y_; }

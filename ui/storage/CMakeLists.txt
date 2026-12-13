@@ -6,7 +6,13 @@ endif()
 protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS chaoskit.proto)
 
 add_library(ui_storage_proto ${PROTO_HDRS} ${PROTO_SRCS})
-target_include_directories(ui_storage_proto PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
+target_include_directories(ui_storage_proto SYSTEM
+                           PUBLIC ${CMAKE_CURRENT_BINARY_DIR})
+if(MSVC)
+  target_compile_options(ui_storage_proto PRIVATE /w)
+else()
+  target_compile_options(ui_storage_proto PRIVATE -w)
+endif()
 target_link_libraries(ui_storage_proto PUBLIC protobuf::libprotobuf)
 
 add_library(ui_storage conversions.cpp conversions.h)

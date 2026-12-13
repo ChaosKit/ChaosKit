@@ -14,9 +14,9 @@ class StaticRng : public chaoskit::core::Rng {
   void setFloat(float f) { f_ = f; }
   void setInt(int i) { i_ = i; }
 
-  double randomDouble(double min, double max) override { return d_; }
-  float randomFloat(float min, float max) override { return f_; }
-  int randomInt(int min, int max) override { return i_; }
+  double randomDouble(double, double) override { return d_; }
+  float randomFloat(float, float) override { return f_; }
+  int randomInt(int, int) override { return i_; }
 
  private:
   double d_ = 0;

@@ -124,7 +124,7 @@ class TransformVisitor {
     // Add the outputs together.
     Particle output{Point{0, 0}, 0};
     index_ = index_.firstChild();
-    for (int i = 0; i < transform.size(); ++i) {
+    for (size_t i = 0; i < transform.size(); ++i) {
       Particle singleOutput = applyTransform(transform.transforms()[i]);
       double weight = transform.weights()[i];
       output.point += {static_cast<float>(singleOutput.x() * weight),

@@ -5,7 +5,7 @@ namespace chaoskit::ast {
 
 class AffineTransform {
  public:
-  bool operator==(const AffineTransform& other) const { return true; }
+  bool operator==(const AffineTransform&) const { return true; }
 };
 
 }  // namespace chaoskit::ast

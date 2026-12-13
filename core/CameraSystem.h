@@ -9,7 +9,7 @@ namespace chaoskit::core {
 
 struct CameraSystem {
   TransformSystem system;
-  stdx::optional<TransformSystem> camera;
+  stdx::optional<TransformSystem> camera = {};
   Lifetime lifetime = Lifetime();
 
   bool operator==(const CameraSystem& rhs) const {

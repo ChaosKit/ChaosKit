@@ -11,7 +11,7 @@ namespace chaoskit::core {
 
 struct TransformSystem {
   ast::Transform transform;
-  TransformParams params;
+  TransformParams params = {};
 
   bool operator==(const TransformSystem& rhs) const {
     return transform == rhs.transform && params == rhs.params;

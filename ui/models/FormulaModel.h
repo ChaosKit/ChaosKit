@@ -11,10 +11,10 @@ namespace chaoskit::ui {
 
 class FormulaModel : public BaseModel<Formula> {
   Q_OBJECT
-  Q_PROPERTY(FormulaModel* self READ self CONSTANT FINAL);
-  Q_PROPERTY(const QString& type READ type WRITE setType NOTIFY typeChanged);
-  Q_PROPERTY(const QVariantList& params READ params NOTIFY paramsChanged);
-  Q_PROPERTY(float weight READ weight WRITE setWeight NOTIFY weightChanged);
+  Q_PROPERTY(FormulaModel* self READ self CONSTANT FINAL)
+  Q_PROPERTY(const QString& type READ type WRITE setType NOTIFY typeChanged)
+  Q_PROPERTY(const QVariantList& params READ params NOTIFY paramsChanged)
+  Q_PROPERTY(float weight READ weight WRITE setWeight NOTIFY weightChanged)
 
  public:
   FormulaModel(QObject* parent);

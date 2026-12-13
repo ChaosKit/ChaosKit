@@ -50,7 +50,7 @@ ProjectModel::ProjectModel(ModelFactory* modelFactory, QObject* parent)
 
   // Log the fileIoFailed signal.
   connect(this, &ProjectModel::fileIoFailed, [](const QString& error) {
-    qCWarning(modelLog()) << "File IO failed:" << error;
+    qCWarning(modelLog, "File IO failed: %s", qPrintable(error));
   });
 }
 

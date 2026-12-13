@@ -13,17 +13,17 @@ namespace chaoskit::ui {
 
 class SystemModel : public BaseModel<System> {
   Q_OBJECT
-  Q_PROPERTY(QQmlObjectListModelBase* blends READ blends CONSTANT);
-  Q_PROPERTY(BlendModel* cameraBlend READ cameraBlend CONSTANT);
+  Q_PROPERTY(QQmlObjectListModelBase* blends READ blends CONSTANT)
+  Q_PROPERTY(BlendModel* cameraBlend READ cameraBlend CONSTANT)
   Q_PROPERTY(int minLifetime READ minLifetime WRITE setMinLifetime NOTIFY
-                 minLifetimeChanged);
+                 minLifetimeChanged)
   Q_PROPERTY(int maxLifetime READ maxLifetime WRITE setMaxLifetime NOTIFY
-                 maxLifetimeChanged);
+                 maxLifetimeChanged)
   Q_PROPERTY(
       bool isInfiniteLifetime READ isInfiniteLifetime WRITE setInfiniteLifetime
-          NOTIFY isInfiniteLifetimeChanged STORED false);
-  Q_PROPERTY(const QString& astSource READ astSource NOTIFY visuallyChanged);
-  Q_PROPERTY(const QString& modelSource READ modelSource NOTIFY protoChanged);
+          NOTIFY isInfiniteLifetimeChanged STORED false)
+  Q_PROPERTY(const QString& astSource READ astSource NOTIFY visuallyChanged)
+  Q_PROPERTY(const QString& modelSource READ modelSource NOTIFY protoChanged)
 
  public:
   SystemModel(ModelFactory* modelFactory, QObject* parent = nullptr);

@@ -1,6 +1,7 @@
 #include "TransformIndex.h"
 #include <xxhash.h>
 #include <algorithm>
+#include <cstddef>
 #include <ostream>
 
 namespace chaoskit::core {
@@ -16,7 +17,7 @@ TransformIndex::TransformIndex(std::initializer_list<uint16_t> prefix) {
 }
 
 bool TransformIndex::operator==(const TransformIndex& other) const {
-  for (int i = 0; i < index_.size(); i++) {
+  for (size_t i = 0; i < index_.size(); i++) {
     const auto& a = index_[i];
     const auto& b = other.index_[i];
 
@@ -35,7 +36,7 @@ bool TransformIndex::operator!=(const TransformIndex& other) const {
 }
 
 bool TransformIndex::operator<(const TransformIndex& other) const {
-  for (int i = 0; i < index_.size(); i++) {
+  for (size_t i = 0; i < index_.size(); i++) {
     const auto& a = index_[i];
     const auto& b = other.index_[i];
 
@@ -59,7 +60,7 @@ bool TransformIndex::operator<(const TransformIndex& other) const {
 
 std::ostream& operator<<(std::ostream& stream, const TransformIndex& index) {
   stream << "[";
-  for (int i = 0; i < index.index_.size(); i++) {
+  for (size_t i = 0; i < index.index_.size(); i++) {
     if (index.index_[i] == TransformIndex::SENTINEL) break;
     if (i > 0) stream << ":";
     stream << index.index_[i];
@@ -68,7 +69,7 @@ std::ostream& operator<<(std::ostream& stream, const TransformIndex& index) {
 }
 
 TransformIndex TransformIndex::firstChild() const {
-  if (depth_ >= index_.size()) {
+  if (static_cast<size_t>(depth_) >= index_.size()) {
     throw InvalidTransformIndex("Transform depth limit reached");
   }
 

@@ -15,9 +15,9 @@ class ExpressionInterpreter {
  public:
   struct State {
     Particle input;
-    stdx::optional<Particle> output;
+    stdx::optional<Particle> output = {};
     const std::vector<float>* params = nullptr;
-    std::unordered_map<std::string, float> variables;
+    std::unordered_map<std::string, float> variables = {};
   };
 
   explicit ExpressionInterpreter(std::shared_ptr<Rng> rng)

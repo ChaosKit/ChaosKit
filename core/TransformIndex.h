@@ -38,7 +38,7 @@ class TransformIndex {
                           SENTINEL, SENTINEL, SENTINEL, SENTINEL};
 
   TransformIndex(std::array<uint16_t, 16> index, int depth)
-      : index_(index), depth_(depth) {}
+      : depth_(static_cast<int8_t>(depth)), index_(index) {}
 };
 
 class InvalidTransformIndex : public std::out_of_range {

@@ -58,7 +58,7 @@ const std::unordered_map<char, std::function<float(float, float)>>
         {BinaryFn::GREATER_THAN_OR_EQUAL, std::greater_equal<>()},
         {BinaryFn::DISTANCE, [](float a, float b) { return std::abs(a - b); }},
         {BinaryFn::ATAN2, atan2f},
-};
+    };
 
 class InterpreterVisitor {
  public:
@@ -77,6 +77,7 @@ class InterpreterVisitor {
       case ast::Input::COLOR:
         return state_.input.color;
     }
+    throw std::logic_error("Unknown ast::Input::Type");
   }
 
   float operator()(const ast::Output& output) const {
@@ -92,6 +93,7 @@ class InterpreterVisitor {
       case ast::Output::COLOR:
         return state_.output->color;
     }
+    throw std::logic_error("Unknown ast::Output::Type");
   }
 
   float operator()(const ast::Parameter& param) const {

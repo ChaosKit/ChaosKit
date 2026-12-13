@@ -9,11 +9,11 @@ namespace chaoskit::ui {
 
 class ColoringMethodModel : public BaseModel<ColoringMethod> {
   Q_OBJECT
-  Q_PROPERTY(const QStringList& types READ types CONSTANT FINAL);
+  Q_PROPERTY(const QStringList& types READ types CONSTANT FINAL)
   Q_PROPERTY(
-      int typeIndex READ typeIndex WRITE setTypeIndex NOTIFY typeIndexChanged);
-  Q_PROPERTY(float parameter READ parameter WRITE setParameter NOTIFY
-                 parameterChanged);
+      int typeIndex READ typeIndex WRITE setTypeIndex NOTIFY typeIndexChanged)
+  Q_PROPERTY(
+      float parameter READ parameter WRITE setParameter NOTIFY parameterChanged)
 
  public:
   ColoringMethodModel(QObject* parent);

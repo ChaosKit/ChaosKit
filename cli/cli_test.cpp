@@ -303,7 +303,8 @@ TEST_F(CliTest, ErrorOnInvalidWorkloadOrConcurrencyFlags) {
   QString inputPath = testDataDir_ + "/simple.pbtxt";
   QString outPath = tempDir_.filePath("out.png");
 
-  for (const QString& val : {"0", "-1", "foo", "1.5"}) {
+  for (const QString& val : {QStringLiteral("0"), QStringLiteral("-1"),
+                             QStringLiteral("foo"), QStringLiteral("1.5")}) {
     RunResult res = runChaoskitRender({inputPath, outPath, "--threads", val});
 
     EXPECT_NE(res.exitCode, 0)
@@ -311,7 +312,8 @@ TEST_F(CliTest, ErrorOnInvalidWorkloadOrConcurrencyFlags) {
     EXPECT_FALSE(res.stdErr.isEmpty());
   }
 
-  for (const QString& val : {"0", "-5", "bar", "2.5"}) {
+  for (const QString& val : {QStringLiteral("0"), QStringLiteral("-5"),
+                             QStringLiteral("bar"), QStringLiteral("2.5")}) {
     RunResult res = runChaoskitRender({inputPath, outPath, "--ipp", val});
 
     EXPECT_NE(res.exitCode, 0)
@@ -327,7 +329,8 @@ TEST_F(CliTest, ErrorOnInvalidWorkloadOrConcurrencyFlags) {
     EXPECT_FALSE(res.stdErr.isEmpty());
   }
 
-  for (const QString& val : {"0", "-10", "baz", "3.14"}) {
+  for (const QString& val : {QStringLiteral("0"), QStringLiteral("-10"),
+                             QStringLiteral("baz"), QStringLiteral("3.14")}) {
     RunResult res =
         runChaoskitRender({inputPath, outPath, "--iterations", val});
 

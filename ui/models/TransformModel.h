@@ -9,14 +9,14 @@ namespace chaoskit::ui {
 
 class TransformModel : public BaseModel<Transform> {
   Q_OBJECT
-  Q_PROPERTY(float scaleX READ scaleX WRITE setScaleX NOTIFY scaleXChanged);
-  Q_PROPERTY(float scaleY READ scaleY WRITE setScaleY NOTIFY scaleYChanged);
+  Q_PROPERTY(float scaleX READ scaleX WRITE setScaleX NOTIFY scaleXChanged)
+  Q_PROPERTY(float scaleY READ scaleY WRITE setScaleY NOTIFY scaleYChanged)
   Q_PROPERTY(
-      float rotation READ rotation WRITE setRotation NOTIFY rotationChanged);
+      float rotation READ rotation WRITE setRotation NOTIFY rotationChanged)
   Q_PROPERTY(float translationX READ translationX WRITE setTranslationX NOTIFY
-                 translationXChanged);
+                 translationXChanged)
   Q_PROPERTY(float translationY READ translationY WRITE setTranslationY NOTIFY
-                 translationYChanged);
+                 translationYChanged)
 
  public:
   TransformModel(QObject* parent = nullptr);

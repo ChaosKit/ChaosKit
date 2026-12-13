@@ -14,19 +14,18 @@ namespace chaoskit::ui {
 class ProjectModel : public BaseModel<Project> {
   Q_OBJECT
   Q_PROPERTY(chaoskit::ui::ColorMapModel* colorMap READ colorMap NOTIFY
-                 colorMapChanged);
+                 colorMapChanged)
+  Q_PROPERTY(chaoskit::ui::SystemModel* system READ system NOTIFY systemChanged)
+  Q_PROPERTY(float gamma READ gamma WRITE setGamma NOTIFY gammaChanged)
   Q_PROPERTY(
-      chaoskit::ui::SystemModel* system READ system NOTIFY systemChanged);
-  Q_PROPERTY(float gamma READ gamma WRITE setGamma NOTIFY gammaChanged);
+      float exposure READ exposure WRITE setExposure NOTIFY exposureChanged)
   Q_PROPERTY(
-      float exposure READ exposure WRITE setExposure NOTIFY exposureChanged);
-  Q_PROPERTY(
-      float vibrancy READ vibrancy WRITE setVibrancy NOTIFY vibrancyChanged);
-  Q_PROPERTY(uint width READ width WRITE setWidth NOTIFY widthChanged);
-  Q_PROPERTY(uint height READ height WRITE setHeight NOTIFY heightChanged);
-  Q_PROPERTY(bool modified READ modified NOTIFY modifiedChanged);
-  Q_PROPERTY(const QString& name READ name NOTIFY nameChanged);
-  Q_PROPERTY(const QUrl& fileUrl READ fileUrl NOTIFY fileUrlChanged);
+      float vibrancy READ vibrancy WRITE setVibrancy NOTIFY vibrancyChanged)
+  Q_PROPERTY(uint width READ width WRITE setWidth NOTIFY widthChanged)
+  Q_PROPERTY(uint height READ height WRITE setHeight NOTIFY heightChanged)
+  Q_PROPERTY(bool modified READ modified NOTIFY modifiedChanged)
+  Q_PROPERTY(const QString& name READ name NOTIFY nameChanged)
+  Q_PROPERTY(const QUrl& fileUrl READ fileUrl NOTIFY fileUrlChanged)
 
  public:
   explicit ProjectModel(ModelFactory* modelFactory, QObject* parent = nullptr);

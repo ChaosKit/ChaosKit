@@ -1,4 +1,5 @@
 #include "transform_debug.h"
+#include <cstddef>
 #include "common_debug.h"
 #include "expression_debug.h"
 
@@ -17,8 +18,7 @@ std::ostream &operator<<(std::ostream &stream, const Transform &transform) {
   return stream << "color: " << transform.color();
 }
 
-std::ostream &operator<<(std::ostream &stream,
-                         const AffineTransform &transform) {
+std::ostream &operator<<(std::ostream &stream, const AffineTransform &) {
   return stream << "Affine Transform";
 }
 
@@ -58,7 +58,7 @@ std::ostream &operator<<(std::ostream &stream,
   stream << "Random Choice (" << randomChoiceTransform.transforms().size()
          << "):" << indent;
 
-  for (int i = 0; i < randomChoiceTransform.size(); ++i) {
+  for (size_t i = 0; i < randomChoiceTransform.size(); ++i) {
     const auto &transform = randomChoiceTransform.transforms()[i];
     const auto &weight = randomChoiceTransform.weights()[i];
 
@@ -73,13 +73,12 @@ std::ostream &operator<<(std::ostream &stream,
   stream << "Weighted Sum (" << weightedSumTransform.transforms().size()
          << "):" << indent;
 
-  for (int i = 0; i < weightedSumTransform.size(); ++i) {
+  for (size_t i = 0; i < weightedSumTransform.size(); ++i) {
     const auto &transform = weightedSumTransform.transforms()[i];
     const auto &weight = weightedSumTransform.weights()[i];
 
     stream << nl << "[" << i << "] weight " << weight << ":" << indent << nl;
     stream << transform << outdent;
-    ++i;
   }
   return stream << outdent;
 }

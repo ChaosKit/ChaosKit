@@ -5,7 +5,7 @@ namespace chaoskit::ast {
 
 class RandomNumber {
  public:
-  bool operator==(const RandomNumber& other) const { return true; }
+  bool operator==(const RandomNumber&) const { return true; }
 };
 
 }  // namespace chaoskit::ast

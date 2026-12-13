@@ -137,7 +137,9 @@ QString SystemModel::astSource() const {
 }
 QString SystemModel::modelSource() const {
   std::string output;
-  google::protobuf::TextFormat::PrintToString(*proto_, &output);
+  if (!google::protobuf::TextFormat::PrintToString(*proto_, &output)) {
+    return {};
+  }
   return QString::fromStdString(output);
 }
 

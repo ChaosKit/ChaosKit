@@ -12,6 +12,7 @@ struct SystemParticle : public Particle {
 
   SystemParticle() : Particle() {}
   SystemParticle(const SystemParticle&) = default;
+  SystemParticle& operator=(const SystemParticle&) = default;
   explicit SystemParticle(Point point) : Particle(point) {}
   SystemParticle(float x, float y) : Particle(x, y) {}
   SystemParticle(Point point, float color, int32_t lifetime = 0,

@@ -14,14 +14,14 @@ namespace chaoskit::ui {
 
 class BlendModel : public BaseModel<Blend> {
   Q_OBJECT
-  Q_PROPERTY(BlendModel* self READ self CONSTANT FINAL);
-  Q_PROPERTY(const QString& name READ name WRITE setName NOTIFY nameChanged);
-  Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged);
-  Q_PROPERTY(float weight READ weight WRITE setWeight NOTIFY weightChanged);
-  Q_PROPERTY(TransformModel* pre READ pre NOTIFY preChanged);
-  Q_PROPERTY(TransformModel* post READ post NOTIFY postChanged);
-  Q_PROPERTY(ColoringMethodModel* coloringMethod READ coloringMethod CONSTANT);
-  Q_PROPERTY(QQmlObjectListModelBase* formulas READ formulas CONSTANT);
+  Q_PROPERTY(BlendModel* self READ self CONSTANT FINAL)
+  Q_PROPERTY(const QString& name READ name WRITE setName NOTIFY nameChanged)
+  Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
+  Q_PROPERTY(float weight READ weight WRITE setWeight NOTIFY weightChanged)
+  Q_PROPERTY(TransformModel* pre READ pre NOTIFY preChanged)
+  Q_PROPERTY(TransformModel* post READ post NOTIFY postChanged)
+  Q_PROPERTY(ColoringMethodModel* coloringMethod READ coloringMethod CONSTANT)
+  Q_PROPERTY(QQmlObjectListModelBase* formulas READ formulas CONSTANT)
 
  public:
   explicit BlendModel(ModelFactory* modelFactory, QObject* parent = nullptr);

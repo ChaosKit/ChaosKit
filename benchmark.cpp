@@ -105,7 +105,7 @@ std::chrono::milliseconds measure(void (*fn)(int), int iterations) {
   return measure(&impl, iterations);
 }
 
-int main(int argc, char** argv) {
+int main() {
   constexpr int iterations = 1000000;
 
   std::cout << "Handwritten implementation: "
