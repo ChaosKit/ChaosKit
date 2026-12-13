@@ -5,6 +5,7 @@ import ChaosKit
 
 Popup {
   id: popup
+  objectName: "astInspector"
   width: 400
   height: 400
   modal: true
@@ -22,6 +23,7 @@ Popup {
   }
 
   IconButton {
+    objectName: "astInspectorCloseButton"
     iconName: "close"
     anchors.top: parent.top
     anchors.topMargin: -6
@@ -32,6 +34,7 @@ Popup {
 
   TabBar {
     id: tabs
+    objectName: "astInspectorTabs"
     anchors.top: title.bottom
     anchors.topMargin: Theme.units(3)
     width: parent.width
@@ -52,6 +55,7 @@ Popup {
 
     TextArea {
       id: sourceArea
+      objectName: "astInspectorSourceArea"
       font.family: monospaceFont.family
       font.pointSize: 11
       readOnly: true

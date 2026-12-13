@@ -1,4 +1,5 @@
 #include <QtQmlTricksPlugin_SmartDataModels.h>
+#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFontDatabase>
@@ -11,28 +12,25 @@
 #include <QRegularExpression>
 #include <QtGui/QTransform>
 #include <magic_enum/magic_enum.hpp>
+#include <memory>
 #include "ColorMap.h"
 #include "ColorMapPreviewProvider.h"
-#include "EngineManager.h"
+#ifdef CHAOSKIT_ENABLE_UI_INSPECT
+#include "DebugInspector.h"
+#endif
 #include "FormulaPreviewProvider.h"
-#include "SystemView.h"
-#include "Utilities.h"
 #include "chaoskit.pb.h"
 #include "library/FormulaType.h"
 #include "models/ColorMapRegistry.h"
 #include "models/ModelFactory.h"
-#include "resources.h"
+#include "models/ProjectModel.h"
 
 using chaoskit::core::ColorMap;
 using chaoskit::library::FormulaType;
 using chaoskit::ui::ColorMapPreviewProvider;
 using chaoskit::ui::ColorMapRegistry;
-using chaoskit::ui::EngineManager;
 using chaoskit::ui::FormulaPreviewProvider;
 using chaoskit::ui::ModelFactory;
-using chaoskit::ui::SystemView;
-using chaoskit::ui::Utilities;
-namespace resources = chaoskit::resources;
 
 QStringList createFormulaList() {
   QStringList result;
@@ -90,7 +88,15 @@ QStringList createExportFormatList() {
 }
 
 int main(int argc, char* argv[]) {
-  resources::initialize();
+#ifdef CHAOSKIT_ENABLE_UI_INSPECT
+  // Capture raw CLI arguments before QGuiApplication strips Qt flags such as
+  // -qmljsdebugger=...
+  QStringList rawArguments;
+  rawArguments.reserve(argc);
+  for (int i = 0; i < argc; ++i) {
+    rawArguments.append(QString::fromLocal8Bit(argv[i]));
+  }
+#endif
 
   QGuiApplication app(argc, argv);
 
@@ -153,55 +159,51 @@ int main(int argc, char* argv[]) {
     }
   }
 
-  // Set up QML and pass data to the context
-  auto* engineManager = new EngineManager();
-  engineManager->setLoadUrl(resources::createUrl("forms/MainWindow.qml"));
+  QQuickStyle::setStyle(QStringLiteral("ChaosKit"));
+  // The implementation only registers types and doesn't use the argument.
+  registerQtQmlTricksSmartDataModel(nullptr);
 
-  QObject::connect(engineManager, &EngineManager::engineAboutToBeCreated, [] {
-    QQuickStyle::setStyle("ChaosKit");
+  QQmlApplicationEngine engine;
+  engine.addImageProvider(QStringLiteral("formula"),
+                          new FormulaPreviewProvider);
+  engine.addImageProvider(QStringLiteral("colormap"),
+                          new ColorMapPreviewProvider(colorMapRegistry));
 
-    qmlRegisterType<SystemView>("ChaosKit", 1, 0, "SystemView");
-    qmlRegisterSingletonType<Utilities>(
-        "ChaosKit", 1, 0, "Utilities",
-        [](QQmlEngine*, QJSEngine*) -> QObject* { return new Utilities(); });
-
-    // The implementation only registers types and doesn't use the argument.
-    registerQtQmlTricksSmartDataModel(nullptr);
-  });
-
-  auto onEngineCreated = [projectModel,
-                          colorMapRegistry](QQmlApplicationEngine* engine) {
-    engine->addImportPath(resources::importPath());
-    engine->addImageProvider("formula", new FormulaPreviewProvider);
-    engine->addImageProvider("colormap",
-                             new ColorMapPreviewProvider(colorMapRegistry));
-
-    auto exportFormats = createExportFormatList();
-    QRegularExpression pngRx(".*\\.png.*");
-    int defaultExportFormat = exportFormats.indexOf(pngRx);
-    if (defaultExportFormat < 0) {
-      defaultExportFormat = exportFormats.size() - 1;
-    }
-
-    QQmlContext* rootContext = engine->rootContext();
-    rootContext->setContextProperty("defaultExportFormat", defaultExportFormat);
-    rootContext->setContextProperty("exportFormats", exportFormats);
-    rootContext->setContextProperty("formulaList", createFormulaList());
-    rootContext->setContextProperty(
-        "monospaceFont", QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    rootContext->setContextProperty("projectModel", projectModel);
-  };
-  QObject::connect(engineManager, &EngineManager::engineCreated,
-                   onEngineCreated);
-
-  // Hot reload
-  if (!resources::areStatic()) {
-    engineManager->enableHotReload();
-    engineManager->addWatchDirectory(resources::importPath());
-    qInfo() << "Hot Reloader enabled";
+  const auto exportFormats = createExportFormatList();
+  const QRegularExpression pngRx(QStringLiteral(".*\\.png.*"));
+  int defaultExportFormat = exportFormats.indexOf(pngRx);
+  if (defaultExportFormat < 0) {
+    defaultExportFormat = exportFormats.size() - 1;
   }
 
-  engineManager->load();
+  QQmlContext* rootContext = engine.rootContext();
+  rootContext->setContextProperty(QStringLiteral("defaultExportFormat"),
+                                  defaultExportFormat);
+  rootContext->setContextProperty(QStringLiteral("exportFormats"),
+                                  exportFormats);
+  rootContext->setContextProperty(QStringLiteral("formulaList"),
+                                  createFormulaList());
+  rootContext->setContextProperty(
+      QStringLiteral("monospaceFont"),
+      QFontDatabase::systemFont(QFontDatabase::FixedFont));
+  rootContext->setContextProperty(QStringLiteral("projectModel"), projectModel);
+
+  QObject::connect(
+      &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+      []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
+
+  engine.loadFromModule(QStringLiteral("ChaosKit.Forms"),
+                        QStringLiteral("MainWindow"));
+
+#ifdef CHAOSKIT_ENABLE_UI_INSPECT
+  std::unique_ptr<chaoskit::ui::DebugInspector> debugInspector;
+  if (chaoskit::ui::DebugInspector::shouldEnable(rawArguments)) {
+    debugInspector =
+        std::make_unique<chaoskit::ui::DebugInspector>(&engine, projectModel);
+    debugInspector->start(
+        chaoskit::ui::DebugInspector::resolveSocketName(rawArguments));
+  }
+#endif
 
   return QGuiApplication::exec();
 }

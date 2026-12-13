@@ -21,30 +21,41 @@ Rectangle {
     ListModel {
       id: tabs
       ListElement {
-        icon: 'solar-system'
-        text: 'System'
+        tabIcon: 'solar-system'
+        tabText: 'System'
       }
       ListElement {
-        icon: 'image'
-        text: 'Image'
+        tabIcon: 'image'
+        tabText: 'Image'
       }
     }
 
-    Repeater {
-      id: repeater
-      model: tabs
-      delegate: EditorTabButton {
+    Component {
+      id: tabDelegate
+
+      EditorTabButton {
+        required property int index
+        required property string tabIcon
+        required property string tabText
+
+        objectName: `editorTab_${tabText.toLowerCase()}`
         Layout.fillWidth: true
         checked: root.currentIndex === index
         display: AbstractButton.TextUnderIcon
-        icon.source: model.icon ? `qrc:/icons/${model.icon}.svg` : ''
-        text: model.text
+        icon.source: tabIcon ? `qrc:/icons/${tabIcon}.svg` : ''
+        text: tabText
 
         onClicked: {
           root.currentIndex = (root.currentIndex === index) ? -1 : index;
           animateIndicator();
         }
       }
+    }
+
+    Repeater {
+      id: repeater
+      model: tabs
+      delegate: tabDelegate
     }
 
     MouseArea {

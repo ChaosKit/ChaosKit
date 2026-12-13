@@ -5,6 +5,7 @@ import ChaosKit
 
 Popup {
   id: popup
+  objectName: "formulaPopup"
 
   signal formulaPicked(string formulaType)
 

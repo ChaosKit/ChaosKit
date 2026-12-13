@@ -3,6 +3,7 @@
 
 #include <QModelIndex>
 #include <QObject>
+#include <QUrl>
 
 namespace chaoskit::ui {
 

@@ -26,8 +26,11 @@ RowLayout {
       anchors.fill: parent
       currentIndex: tabs.currentIndex
 
-      SystemEditor {}
+      SystemEditor {
+        objectName: "systemEditor"
+      }
       ImageEditor {
+        objectName: "imageEditor"
         systemView: root.systemView
       }
     }
@@ -37,6 +40,7 @@ RowLayout {
   }
   EditorTabs {
     id: tabs
+    objectName: "editorTabs"
     Layout.alignment: Qt.AlignTop
     Layout.fillHeight: true
   }

@@ -28,6 +28,7 @@ Item {
     clip: true
 
     StructureEditor {
+      objectName: "structureEditor"
       selectedPath: root.selectedPath
       system: projectModel.system
       width: parent.width
@@ -93,6 +94,7 @@ Item {
 
   Loader {
     id: settings
+    objectName: "systemSettingsLoader"
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.right: parent.right

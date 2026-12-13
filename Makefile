@@ -16,7 +16,7 @@ else \
 fi
 endef
 
-.PHONY: configure build test test-headless test-unit lint lint-cpp lint-qml format-check format format-all hooks
+.PHONY: configure build preview test test-headless test-unit lint lint-cpp lint-qml format-check format format-all hooks
 
 configure:
 	@if [ -f .envrc ]; then . ./.envrc; fi; \
@@ -25,6 +25,10 @@ configure:
 build:
 	@if [ -f .envrc ]; then . ./.envrc; fi; \
 	cmake --build --preset "$(PRESET)"
+
+preview:
+	@if [ -f .envrc ]; then . ./.envrc; fi; \
+	cmake --build --preset "$(PRESET)" --target ChaosKit_qmlpreview
 
 test:
 	ctest --preset "$(PRESET)"
@@ -52,7 +56,12 @@ lint-qml:
 	@if [ -f .envrc ]; then . ./.envrc; fi; \
 	RANGE=$$($(resolve_diff_range)); \
 	if [ -f "$(QML_LINT)" ]; then \
-		python3 "$(QML_LINT)" --summary --qmllint --diff="$$RANGE -- . ':!.agents/'"; \
+		QML_IMPORT_DIR="build/$(PRESET)/ui/qml"; \
+		if [ -d "$$QML_IMPORT_DIR" ]; then \
+			python3 "$(QML_LINT)" --summary --qmllint --qmllint-args="-I $$QML_IMPORT_DIR" --diff="$$RANGE -- . ':!.agents/'"; \
+		else \
+			python3 "$(QML_LINT)" --summary --qmllint --diff="$$RANGE -- . ':!.agents/'"; \
+		fi; \
 	fi
 
 format-check:

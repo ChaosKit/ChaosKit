@@ -10,10 +10,17 @@ ColumnLayout {
 
   spacing: Theme.padding
 
-  ImageSizeEditor {}
-  ToneMappingEditor {}
-  ColorMapEditor {}
+  ImageSizeEditor {
+    objectName: "imageSizeEditor"
+  }
+  ToneMappingEditor {
+    objectName: "toneMappingEditor"
+  }
+  ColorMapEditor {
+    objectName: "colorMapEditor"
+  }
   AccumulationEditor {
+    objectName: "accumulationEditor"
     systemView: root.systemView
 
     Layout.fillWidth: true

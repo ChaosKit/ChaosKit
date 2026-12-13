@@ -5,6 +5,7 @@ import QtQuick.Controls
 import ChaosKit
 
 ApplicationWindow {
+  objectName: "mainWindow"
   height: 768
   title: `${projectModel.modified ? '*' : ''}${projectModel.name} — ChaosKit`
   visible: true
@@ -12,6 +13,7 @@ ApplicationWindow {
 
   Snackbar {
     id: snackbar
+    objectName: "snackbar"
   }
 
   function openSnackbar(text) {
@@ -105,6 +107,7 @@ ApplicationWindow {
 
   SystemPreview {
     id: systemPreview
+    objectName: "systemPreview"
     anchors.centerIn: parent
 
     Component.onCompleted: {
@@ -114,6 +117,7 @@ ApplicationWindow {
 
   ProjectEditor {
     id: projectEditor
+    objectName: "projectEditor"
     // qmllint disable incompatible-type unqualified
     systemView: systemPreview
     // qmllint enable incompatible-type unqualified
@@ -124,6 +128,7 @@ ApplicationWindow {
 
   Label {
     id: zoomLabel
+    objectName: "zoomLabel"
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     anchors.margins: Theme.units(4)
@@ -135,6 +140,7 @@ ApplicationWindow {
   
   OutlinedButton {
     id: debugSourceButton
+    objectName: "debugSourceButton"
 
     anchors.bottom: zoomLabel.top
     anchors.left: zoomLabel.left
@@ -148,6 +154,7 @@ ApplicationWindow {
 
     Loader {
       id: astInspectorLoader
+      objectName: "astInspectorLoader"
       active: false
       sourceComponent: AstInspector {
         anchors.centerIn: Overlay.overlay
@@ -163,6 +170,7 @@ ApplicationWindow {
 
   OutlinedButton {
     id: pauseButton
+    objectName: "pauseButton"
 
     anchors.bottom: zoomLabel.top
     anchors.left: debugSourceButton.right
