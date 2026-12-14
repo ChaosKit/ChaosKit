@@ -2,6 +2,7 @@
 #include <google/protobuf/text_format.h>
 #include <QDebug>
 #include <QLoggingCategory>
+#include <cstdint>
 #include <sstream>
 #include "core/debug.h"
 #include "ui/storage/conversions.h"
@@ -58,6 +59,29 @@ void SystemModel::setProto(System* proto) {
   // Populate the camera blend
   cameraBlend_->setProto(proto_->mutable_camera());
 
+  emit isolatedBlendIndexChanged();
+  emit protoChanged();
+}
+
+int SystemModel::isolatedBlendIndex() const {
+  if (proto_ == nullptr || !proto_->has_isolated_blend()) {
+    return -1;
+  }
+  return static_cast<int>(proto_->isolated_blend().index());
+}
+
+void SystemModel::setIsolatedBlendIndex(int index) {
+  if (proto_ == nullptr) return;
+  const int next = (index < 0 || index >= blends_->size()) ? -1 : index;
+  if (isolatedBlendIndex() == next) return;
+
+  if (next < 0) {
+    proto_->clear_isolated_blend();
+  } else {
+    proto_->mutable_isolated_blend()->set_index(static_cast<uint32_t>(next));
+  }
+  emit isolatedBlendIndexChanged();
+  emit visuallyChanged();
   emit protoChanged();
 }
 
@@ -123,8 +147,21 @@ void SystemModel::addBlend() {
 void SystemModel::deleteBlendAt(int index) {
   if (index < 0 || index >= blends_->size()) return;
 
+  const int prevIsolated = isolatedBlendIndex();
   blends_->remove(index);
   proto_->mutable_blends()->DeleteSubrange(index, 1);
+
+  if (prevIsolated >= 0) {
+    if (prevIsolated == index) {
+      proto_->clear_isolated_blend();
+      emit isolatedBlendIndexChanged();
+    } else if (prevIsolated > index) {
+      proto_->mutable_isolated_blend()->set_index(
+          static_cast<uint32_t>(prevIsolated - 1));
+      emit isolatedBlendIndexChanged();
+    }
+  }
+
   emit visuallyChanged();
   emit protoChanged();
 }

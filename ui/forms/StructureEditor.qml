@@ -10,7 +10,8 @@ Column {
 
   required property var system
   property var selectedPath
-  
+  readonly property var blendColors: ["#fde38a", "#5ce1e6", "#ff7b72", "#c084fc", "#6ee7b7"]
+
   signal selectionChanged(var path)
 
   width: parent.width
@@ -60,6 +61,10 @@ Column {
       required property int index
 
       allowDelete: true
+      allowSolo: true
+      isSolo: system.isolatedBlendIndex === index
+      mutedBySolo: system.isolatedBlendIndex >= 0 && system.isolatedBlendIndex !== index
+      accentColor: root.blendColors[index % root.blendColors.length]
       blend: model.self
       selectedItem: getSelectedLeaf()
       width: parent.width
@@ -73,6 +78,9 @@ Column {
       onDeleteRequested: () => {
         root.selectionChanged([system]);
         system.deleteBlendAt(index);
+      }
+      onSoloToggled: () => {
+        system.isolatedBlendIndex = (system.isolatedBlendIndex === index) ? -1 : index;
       }
     }
   }
@@ -97,6 +105,7 @@ Column {
   BlendItem {
     blend: system.cameraBlend
     icon: 'camera-video'
+    isCamera: true
     name: 'Camera'
     selectedItem: getSelectedLeaf()
     width: parent.width

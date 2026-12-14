@@ -9,6 +9,23 @@ SystemView {
   property real zoom: 1.0
   property real translationX: 0
   property real translationY: 0
+  property bool navigationEnabled: true
+
+  function zoomToFit() {
+    const targetW = parent ? parent.width : systemView.Window.width;
+    const targetH = parent ? parent.height : systemView.Window.height;
+    const scaleX = targetW / (systemView.width * systemView.scale + Theme.windowPadding);
+    const scaleY = targetH / (systemView.height * systemView.scale + Theme.windowPadding);
+    zoomAnimation.to = Math.min(1, scaleX, scaleY);
+    zoomAnimation.restart();
+    panResetAnimation.start();
+  }
+
+  function zoomTo100() {
+    zoomAnimation.to = 1;
+    zoomAnimation.restart();
+    panResetAnimation.start();
+  }
 
   height: projectModel.height
   model: projectModel
@@ -31,6 +48,7 @@ SystemView {
 
   DragHandler {
     id: dragHandler
+    enabled: systemView.navigationEnabled
     grabPermissions: PointerHandler.ApprovesTakeOverByAnything
     target: null
 
@@ -66,6 +84,7 @@ SystemView {
 
   PinchHandler {
     id: zoomHandler
+    enabled: systemView.navigationEnabled
     target: null
     minimumRotation: 0
     maximumRotation: 0
@@ -126,26 +145,11 @@ SystemView {
   // Zoom to fit
   Shortcut {
     sequence: "Ctrl+0"
-    onActivated: {
-      const scaleX =
-          systemView.Window.width / (
-              systemView.width * systemView.scale + Theme.windowPadding);
-      const scaleY =
-          systemView.Window.height / (
-              systemView.height * systemView.scale + Theme.windowPadding);
-
-      zoomAnimation.to = Math.min(1, scaleX, scaleY);
-      zoomAnimation.restart();
-      panResetAnimation.start();
-    }
+    onActivated: systemView.zoomToFit()
   }
   // Zoom to 100%
   Shortcut {
     sequence: "Ctrl+1"
-    onActivated: {
-      zoomAnimation.to = 1;
-      zoomAnimation.restart();
-      panResetAnimation.start();
-    }
+    onActivated: systemView.zoomTo100()
   }
 }

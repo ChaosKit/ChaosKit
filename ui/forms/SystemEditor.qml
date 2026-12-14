@@ -7,17 +7,12 @@ Item {
   id: root
   property var selectedPath: [projectModel.system]
 
+  signal selectionChanged(var path)
+
   function getSelectedLeaf() {
-    return root.selectedPath[root.selectedPath.length - 1];
-  }
-
-  Connections {
-    target: projectModel
-
-    // Reset the selection when we reset the project.
-    function onProjectChanged() {
-      root.selectedPath = [projectModel.system];
-    }
+    return root.selectedPath && root.selectedPath.length > 0
+        ? root.selectedPath[root.selectedPath.length - 1]
+        : projectModel.system;
   }
 
   ScrollView {
@@ -34,7 +29,7 @@ Item {
       width: parent.width
 
       onSelectionChanged: (path) => {
-        root.selectedPath = path;
+        root.selectionChanged(path);
       }
     }
   }

@@ -136,15 +136,34 @@ ScrollView {
       NumberField {
         Layout.columnSpan: 6
         Layout.fillWidth: true
-        from: 0
+        from: -360
         precision: 0
         stepSize: 1
-        to: 359
+        to: 360
         value: transformModel.rotation
         wrap: true
 
         onValueModified: {
           transformModel.rotation = realValue;
+        }
+      }
+
+      // Shear
+      TextLabel {
+        Layout.rightMargin: Theme.padding
+        color: Theme.onSurfaceMedium
+        text: qsTr('Sh')
+      }
+      NumberField {
+        Layout.columnSpan: 6
+        Layout.fillWidth: true
+        from: -10 * factor | 0
+        stepSize: 0.05 * factor | 0
+        to: 10 * factor | 0
+        value: transformModel.shear * factor
+
+        onValueModified: {
+          transformModel.shear = realValue;
         }
       }
     }

@@ -22,6 +22,8 @@ class SystemModel : public BaseModel<System> {
   Q_PROPERTY(
       bool isInfiniteLifetime READ isInfiniteLifetime WRITE setInfiniteLifetime
           NOTIFY isInfiniteLifetimeChanged STORED false)
+  Q_PROPERTY(int isolatedBlendIndex READ isolatedBlendIndex WRITE
+                 setIsolatedBlendIndex NOTIFY isolatedBlendIndexChanged)
   Q_PROPERTY(const QString& astSource READ astSource NOTIFY visuallyChanged)
   Q_PROPERTY(const QString& modelSource READ modelSource NOTIFY protoChanged)
 
@@ -41,6 +43,9 @@ class SystemModel : public BaseModel<System> {
   }
   void setInfiniteLifetime(bool infinite);
 
+  [[nodiscard]] int isolatedBlendIndex() const;
+  void setIsolatedBlendIndex(int index);
+
   [[nodiscard]] QQmlObjectListModel<BlendModel>* blends() const {
     return blends_;
   }
@@ -57,6 +62,7 @@ class SystemModel : public BaseModel<System> {
   void minLifetimeChanged();
   void maxLifetimeChanged();
   void isInfiniteLifetimeChanged();
+  void isolatedBlendIndexChanged();
   void visuallyChanged();
 
  private:

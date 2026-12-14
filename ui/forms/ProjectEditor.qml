@@ -7,8 +7,11 @@ RowLayout {
   id: root
 
   property QtObject systemView: null
+  property var selectedPath: [projectModel.system]
   readonly property bool opened: tabs.currentIndex >= 0
   property alias currentIndex: tabs.currentIndex
+
+  signal selectionChanged(var path)
 
   spacing: 0
 
@@ -28,6 +31,8 @@ RowLayout {
 
       SystemEditor {
         objectName: "systemEditor"
+        selectedPath: root.selectedPath
+        onSelectionChanged: (path) => root.selectionChanged(path)
       }
       ImageEditor {
         objectName: "imageEditor"

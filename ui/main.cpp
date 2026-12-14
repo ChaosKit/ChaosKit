@@ -13,6 +13,7 @@
 #include <QtGui/QTransform>
 #include <magic_enum/magic_enum.hpp>
 #include <memory>
+#include "CanvasOverlayHelper.h"
 #include "ColorMap.h"
 #include "ColorMapPreviewProvider.h"
 #ifdef CHAOSKIT_ENABLE_UI_INSPECT
@@ -106,49 +107,14 @@ int main(int argc, char* argv[]) {
   // Set up color maps
   auto* colorMapRegistry = new ColorMapRegistry(&app);
 
-  // Set up the project
-  auto* project = new chaoskit::Project();
-  project->set_gamma(2.2f);
-  project->set_exposure(0.f);
-  project->set_vibrancy(0.f);
-  project->set_width(1024);
-  project->set_height(1024);
-  project->mutable_color_map()->set_name("BGR");
-
-  auto* system = project->mutable_system();
-  system->set_max_lifetime(30);
-  system->set_min_lifetime(0);
-
-  auto* blend = system->add_blends();
-  blend->set_enabled(true);
-  blend->set_weight(1.f);
-  blend->mutable_coloring_method()->set_distance(.2f);
-
-  auto* formula = blend->add_formulas();
-  formula->set_type("DeJong");
-  formula->mutable_weight()->set_x(1.f);
-  formula->add_params(9.379666578024626e-01f);
-  formula->add_params(1.938709271140397e+00f);
-  formula->add_params(-1.580897020176053e-01f);
-  formula->add_params(-1.430070123635232e+00f);
-
-  system->mutable_camera()->set_enabled(true);
-  auto* camera = system->mutable_camera()->mutable_post();
-  {
-    auto cameraTransform = QTransform::fromScale(.5, 1).translate(.5, .5);
-    camera->set_m11(cameraTransform.m11());
-    camera->set_m21(cameraTransform.m21());
-    camera->set_m31(cameraTransform.m31());
-    camera->set_m12(cameraTransform.m12());
-    camera->set_m22(cameraTransform.m22());
-    camera->set_m32(cameraTransform.m32());
-  }
-
   // Setup the model layer
   auto* modelFactory = new ModelFactory();
   auto* projectModel = modelFactory->createProjectModel(nullptr);
   projectModel->colorMap()->setColorMapRegistry(colorMapRegistry);
-  projectModel->setProto(project);
+
+  auto* overlayHelper =
+      new chaoskit::ui::CanvasOverlayHelper(projectModel, &app);
+  overlayHelper->loadPrototypePreset(QStringLiteral("Julia Swirl"));
 
   // Set up fonts
   {
@@ -177,6 +143,8 @@ int main(int argc, char* argv[]) {
   }
 
   QQmlContext* rootContext = engine.rootContext();
+  rootContext->setContextProperty(QStringLiteral("overlayHelper"),
+                                  overlayHelper);
   rootContext->setContextProperty(QStringLiteral("defaultExportFormat"),
                                   defaultExportFormat);
   rootContext->setContextProperty(QStringLiteral("exportFormats"),

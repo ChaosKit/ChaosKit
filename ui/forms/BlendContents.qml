@@ -9,16 +9,39 @@ ColumnLayout {
   property var blend
   property int offset: 0
   property var selectedItem
+  property bool isCamera: false
 
   signal childClicked(var child)
   signal deleteRequested(var transform)
+
+  function isIdentityMat(m) {
+    if (!m || m.length < 6) return true;
+    return Math.abs(m[0] - 1) < 1e-3 &&
+        Math.abs(m[1]) < 1e-3 &&
+        Math.abs(m[2]) < 1e-3 &&
+        Math.abs(m[3]) < 1e-3 &&
+        Math.abs(m[4] - 1) < 1e-3 &&
+        Math.abs(m[5]) < 1e-3;
+  }
+
+  function hasWarpTransform() {
+    if (blend.pre && !isIdentityMat(blend.pre.matrix)) return true;
+    if (!blend.formulas) return false;
+    for (let i = 0; i < blend.formulas.count; ++i) {
+      const f = blend.formulas.get(i);
+      if (f && f.type !== "Linear" && Math.abs(f.weight) > 1e-4) return true;
+    }
+    return false;
+  }
+
+  readonly property bool showWarpSection: hasWarpTransform()
 
   spacing: 0
 
   Component {
     id: preItem
     TransformItem {
-      name: 'Pre transform'
+      name: qsTr('Warp')
       offset: root.offset
       selected: selectedItem === blend.pre
       transformModel: blend.pre
@@ -38,7 +61,7 @@ ColumnLayout {
         Theme.smallIconSize + Theme.smallPadding * 2 + Theme.tinyPadding * 2
     active: !!blend.pre
     sourceComponent: preItem
-    visible: !!blend.pre
+    visible: root.showWarpSection && !!blend.pre
   }
   ItemPlaceholder {
     Layout.bottomMargin: Theme.tinyPadding
@@ -46,8 +69,8 @@ ColumnLayout {
     Layout.leftMargin: offset
     Layout.rightMargin: Theme.smallPadding
     Layout.topMargin: Theme.tinyPadding
-    text: 'Add pre transform'
-    visible: !blend.pre
+    text: qsTr('Add warp')
+    visible: root.showWarpSection && !blend.pre
 
     onClicked: {
       blend.addPre();
@@ -68,7 +91,7 @@ ColumnLayout {
   Component {
     id: postItem
     TransformItem {
-      name: 'Post transform'
+      name: qsTr('Stage')
       offset: root.offset
       selected: selectedItem === blend.post
       transformModel: blend.post
@@ -96,7 +119,7 @@ ColumnLayout {
     Layout.leftMargin: offset
     Layout.rightMargin: Theme.smallPadding
     Layout.topMargin: Theme.tinyPadding
-    text: 'Add post transform'
+    text: qsTr('Add stage')
     visible: !blend.post
 
     onClicked: {

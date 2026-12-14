@@ -2,7 +2,8 @@
 set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(
   Qt6 6.8 REQUIRED
-  COMPONENTS Core
+  COMPONENTS CanvasPainter
+             Core
              Gui
              GuiPrivate
              Network
@@ -112,14 +113,30 @@ set_tests_properties(ui_inspector_test PROPERTIES LABELS "gpu")
 # --- Main executable ---
 
 set(ChaosKit_SOURCES
-    main.cpp ColorMap.h ColorMapPreviewProvider.cpp ColorMapPreviewProvider.h
-    FormulaPreviewProvider.cpp FormulaPreviewProvider.h)
+    main.cpp
+    CanvasOverlayHelper.cpp
+    CanvasOverlayHelper.h
+    ColorMap.h
+    ColorMapPreviewProvider.cpp
+    ColorMapPreviewProvider.h
+    FormulaPreviewProvider.cpp
+    FormulaPreviewProvider.h)
 
 # Custom fonts and SVG icons are embedded as static Qt resources.
 qt_add_resources(ChaosKit_SOURCES static.qrc)
 
 qt_add_executable(ChaosKit WIN32 ${ChaosKit_SOURCES})
 set_target_properties(ChaosKit PROPERTIES AUTORCC OFF)
+
+qt_add_shaders(
+  ChaosKit
+  "chaoskit_shaders"
+  PREFIX
+  "/shaders"
+  BASE
+  "shaders"
+  FILES
+  shaders/grid_exclusion.frag)
 
 set(CHAOSKIT_FORM_QML_FILES
     forms/AccumulationEditor.qml
@@ -140,6 +157,8 @@ set(CHAOSKIT_FORM_QML_FILES
     forms/FormulaParams.qml
     forms/FormulaPopup.qml
     forms/FormulaSettings.qml
+    forms/GizmoHud.qml
+    forms/GizmoOverlay.qml
     forms/ImageEditor.qml
     forms/ImageSizeEditor.qml
     forms/LifetimeEditor.qml
@@ -208,4 +227,5 @@ target_link_libraries(
           Qt::Gui
           Qt::Qml
           Qt::Quick
-          Qt::QuickControls2)
+          Qt::QuickControls2
+          Qt6::CanvasPainter)
