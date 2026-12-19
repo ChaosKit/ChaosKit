@@ -59,7 +59,6 @@ Item {
     id: blendSettings
     BlendSettings {
       blend: getSelectedLeaf()
-      isCamera: getSelectedLeaf() === projectModel.system.cameraBlend
     }
   }
 

@@ -15,6 +15,9 @@ class SystemModel : public BaseModel<System> {
   Q_OBJECT
   Q_PROPERTY(QQmlObjectListModelBase* blends READ blends CONSTANT)
   Q_PROPERTY(BlendModel* cameraBlend READ cameraBlend CONSTANT)
+  Q_PROPERTY(int isolatedBlendIndex READ isolatedBlendIndex WRITE
+                 setIsolatedBlendIndex NOTIFY isolatedBlendIndexChanged)
+  Q_PROPERTY(int defaultMaxLifetime READ defaultMaxLifetime CONSTANT FINAL)
   Q_PROPERTY(int minLifetime READ minLifetime WRITE setMinLifetime NOTIFY
                  minLifetimeChanged)
   Q_PROPERTY(int maxLifetime READ maxLifetime WRITE setMaxLifetime NOTIFY
@@ -30,6 +33,7 @@ class SystemModel : public BaseModel<System> {
 
   void setProto(System* proto) override;
 
+  [[nodiscard]] int defaultMaxLifetime() const;
   [[nodiscard]] int minLifetime() const { return proto_->min_lifetime(); }
   void setMinLifetime(int min);
 
@@ -46,14 +50,20 @@ class SystemModel : public BaseModel<System> {
   }
   [[nodiscard]] BlendModel* cameraBlend() const { return cameraBlend_; }
 
+  [[nodiscard]] int isolatedBlendIndex() const;
+  void setIsolatedBlendIndex(int index);
+
   [[nodiscard]] QString astSource() const;
   [[nodiscard]] QString modelSource() const;
 
  public slots:
   void addBlend();
   void deleteBlendAt(int index);
+  void toggleIsolatedBlend(int index);
+  void clearIsolatedBlend();
 
  signals:
+  void isolatedBlendIndexChanged();
   void minLifetimeChanged();
   void maxLifetimeChanged();
   void isInfiniteLifetimeChanged();
@@ -63,6 +73,7 @@ class SystemModel : public BaseModel<System> {
   ModelFactory* modelFactory_;
   QQmlObjectListModel<BlendModel>* blends_;
   BlendModel* cameraBlend_;
+  int lastIsolatedBlendIndex_ = -1;
 };
 
 }  // namespace chaoskit::ui

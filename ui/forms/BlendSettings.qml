@@ -7,7 +7,6 @@ ScrollView {
   id: root
 
   required property var blend
-  property bool isCamera: false
 
   // The parameter of the coloring method. Updated in real time from the slider
   // and synced periodically with the model for performance.
@@ -57,8 +56,8 @@ ScrollView {
     width: root.availableWidth
 
     Heading {
+      text: root.blend.isCamera ? 'Camera Settings' : 'Blend Settings'
       Layout.leftMargin: Theme.padding
-      text: 'Blend Settings'
     }
 
     GridLayout {
@@ -72,12 +71,12 @@ ScrollView {
 
       TextLabel {
         text: 'Enabled'
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
       }
       Switch {
-        Layout.alignment: Qt.AlignRight
         checked: blend.enabled
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
+        Layout.alignment: Qt.AlignRight
 
         onToggled: () => {
           blend.enabled = checked;
@@ -86,13 +85,13 @@ ScrollView {
 
       TextLabel {
         text: 'Name'
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
       }
       TextField {
-        Layout.fillWidth: true
         text: blend.name
         placeholderText: 'Untitled Blend'
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
+        Layout.fillWidth: true
 
         onTextEdited: () => {
           blend.name = text;
@@ -101,15 +100,15 @@ ScrollView {
 
       TextLabel {
         text: 'Weight'
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
       }
       TextField {
-        Layout.fillWidth: true
         text: { blend.weight.toFixed(2) }
         validator: DoubleValidator {
           bottom: 0
         }
-        visible: !root.isCamera
+        visible: !root.blend.isCamera
+        Layout.fillWidth: true
 
         onEditingFinished: () => {
           blend.weight = parseFloat(text);

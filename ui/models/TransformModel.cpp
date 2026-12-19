@@ -2,6 +2,7 @@
 
 #include <QTransform>
 #include <cmath>
+#include "ui/storage/defaults.h"
 
 namespace chaoskit::ui {
 
@@ -74,25 +75,14 @@ void TransformModel::setTranslationY(float dy) {
 }
 
 void TransformModel::reset() {
-  proto_->set_m11(1);
-  proto_->set_m21(0);
-  proto_->set_m31(0);
-  proto_->set_m21(0);
-  proto_->set_m22(1);
-  proto_->set_m32(0);
+  initIdentityTransform(proto_);
 
   // Trigger an update of all properties.
   setProto(proto_);
 }
 
 void TransformModel::resetProto(Transform *proto) {
-  // Set all fields to defaults.
-  proto->set_m11(1);
-  proto->set_m21(0);
-  proto->set_m31(0);
-  proto->set_m21(0);
-  proto->set_m22(1);
-  proto->set_m32(0);
+  initIdentityTransform(proto);
 
   // Set the proto.
   setProto(proto);

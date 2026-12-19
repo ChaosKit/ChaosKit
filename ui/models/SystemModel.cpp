@@ -2,9 +2,11 @@
 #include <google/protobuf/text_format.h>
 #include <QDebug>
 #include <QLoggingCategory>
+#include <cstdint>
 #include <sstream>
 #include "core/debug.h"
 #include "ui/storage/conversions.h"
+#include "ui/storage/defaults.h"
 
 namespace chaoskit::ui {
 
@@ -15,7 +17,7 @@ SystemModel::SystemModel(ModelFactory* modelFactory, QObject* parent)
   setObjectName("system");
 
   blends_ = new QQmlObjectListModel<BlendModel>(this);
-  cameraBlend_ = modelFactory_->createBlendModel(this);
+  cameraBlend_ = modelFactory_->createBlendModel(this, /*isCamera=*/true);
 
   // Listen to proto changes in children and emit protoChanged.
   connect(cameraBlend_, &AbstractBaseModel::protoChanged, this,
@@ -58,8 +60,75 @@ void SystemModel::setProto(System* proto) {
   // Populate the camera blend
   cameraBlend_->setProto(proto_->mutable_camera());
 
+  const int currentIsolated = isolatedBlendIndex();
+  if (currentIsolated != lastIsolatedBlendIndex_) {
+    lastIsolatedBlendIndex_ = currentIsolated;
+    emit isolatedBlendIndexChanged();
+  }
+
+  emit minLifetimeChanged();
+  emit maxLifetimeChanged();
+  emit isInfiniteLifetimeChanged();
   emit protoChanged();
 }
+
+int SystemModel::defaultMaxLifetime() const { return kDefaultMaxLifetime; }
+
+int SystemModel::isolatedBlendIndex() const {
+  if (proto_ == nullptr || !proto_->has_isolated_blend()) {
+    return -1;
+  }
+  const uint32_t index = proto_->isolated_blend().index();
+  if (index >= static_cast<uint32_t>(proto_->blends_size())) {
+    return -1;
+  }
+  return static_cast<int>(index);
+}
+
+void SystemModel::setIsolatedBlendIndex(int index) {
+  if (proto_ == nullptr) return;
+
+  if (index == -1) {
+    if (!proto_->has_isolated_blend()) return;
+
+    const int previousEffective = isolatedBlendIndex();
+    proto_->clear_isolated_blend();
+    lastIsolatedBlendIndex_ = -1;
+    if (previousEffective != -1) {
+      emit isolatedBlendIndexChanged();
+    }
+    emit protoChanged();
+    emit visuallyChanged();
+    return;
+  }
+
+  if (index < 0 || index >= proto_->blends_size()) return;
+
+  const uint32_t targetIndex = static_cast<uint32_t>(index);
+  if (proto_->has_isolated_blend() &&
+      proto_->isolated_blend().index() == targetIndex) {
+    return;
+  }
+
+  proto_->mutable_isolated_blend()->set_index(targetIndex);
+  lastIsolatedBlendIndex_ = index;
+  emit isolatedBlendIndexChanged();
+  emit protoChanged();
+  emit visuallyChanged();
+}
+
+void SystemModel::toggleIsolatedBlend(int index) {
+  if (proto_ == nullptr || index < 0 || index >= proto_->blends_size()) {
+    return;
+  }
+  if (isolatedBlendIndex() == index) {
+    clearIsolatedBlend();
+  } else {
+    setIsolatedBlendIndex(index);
+  }
+}
+
+void SystemModel::clearIsolatedBlend() { setIsolatedBlendIndex(-1); }
 
 void SystemModel::setMinLifetime(int min) {
   if (min < 0 || min == proto_->min_lifetime()) return;
@@ -101,10 +170,19 @@ void SystemModel::setMaxLifetime(int max) {
 void SystemModel::setInfiniteLifetime(bool infinite) {
   if (infinite == isInfiniteLifetime()) return;
 
-  setMaxLifetime(infinite ? core::SystemParticle::INFINITE_LIFETIME : 20);
+  setMaxLifetime(infinite ? core::SystemParticle::INFINITE_LIFETIME
+                          : kDefaultMaxLifetime);
 }
 
 void SystemModel::addBlend() {
+  if (proto_ == nullptr) return;
+
+  if (proto_->has_isolated_blend() &&
+      proto_->isolated_blend().index() >=
+          static_cast<uint32_t>(proto_->blends_size())) {
+    proto_->clear_isolated_blend();
+  }
+
   auto* model = modelFactory_->createBlendModel(blends_);
   connect(model, &AbstractBaseModel::protoChanged, this,
           &AbstractBaseModel::protoChanged);
@@ -112,8 +190,7 @@ void SystemModel::addBlend() {
           &SystemModel::visuallyChanged);
 
   Blend* blend = proto_->add_blends();
-  blend->set_enabled(true);
-  blend->set_weight(1.f);
+  initDefaultBlend(blend);
   model->setProto(blend);
 
   blends_->append(model);
@@ -123,8 +200,26 @@ void SystemModel::addBlend() {
 void SystemModel::deleteBlendAt(int index) {
   if (index < 0 || index >= blends_->size()) return;
 
+  const int previousEffective = isolatedBlendIndex();
+  const int oldCount = proto_->blends_size();
+  if (proto_->has_isolated_blend()) {
+    const uint32_t isolated = proto_->isolated_blend().index();
+    if (isolated >= static_cast<uint32_t>(oldCount) ||
+        isolated == static_cast<uint32_t>(index)) {
+      proto_->clear_isolated_blend();
+    } else if (static_cast<uint32_t>(index) < isolated) {
+      proto_->mutable_isolated_blend()->set_index(isolated - 1);
+    }
+  }
+
   blends_->remove(index);
   proto_->mutable_blends()->DeleteSubrange(index, 1);
+
+  const int newEffective = isolatedBlendIndex();
+  lastIsolatedBlendIndex_ = newEffective;
+  if (newEffective != previousEffective) {
+    emit isolatedBlendIndexChanged();
+  }
   emit visuallyChanged();
   emit protoChanged();
 }

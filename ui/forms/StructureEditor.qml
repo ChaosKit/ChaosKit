@@ -97,7 +97,6 @@ Column {
   BlendItem {
     blend: system.cameraBlend
     icon: 'camera-video'
-    name: 'Camera'
     selectedItem: getSelectedLeaf()
     width: parent.width
 

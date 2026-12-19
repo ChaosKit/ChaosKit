@@ -88,6 +88,13 @@ ast::Transform lowerBlend(const Blend& blendProto,
   return ast::Transform(ast::MultiStepTransform(std::move(steps)), color);
 }
 
+bool isCameraActive(const Blend& camera) {
+  return camera.has_pre() || camera.has_post() || camera.formulas_size() > 0 ||
+         (camera.has_coloring_method() &&
+          camera.coloring_method().method_case() !=
+              ColoringMethod::METHOD_NOT_SET);
+}
+
 }  // namespace
 
 core::TransformSystem toTransformSystem(const Blend& blendProto,
@@ -153,7 +160,7 @@ core::CameraSystem toCameraSystem(const System& systemProto,
   }
 
   stdx::optional<core::TransformSystem> camera;
-  if (systemProto.has_camera() && systemProto.camera().enabled()) {
+  if (systemProto.has_camera() && isCameraActive(systemProto.camera())) {
     camera = toTransformSystem(systemProto.camera(), warnings);
   }
 

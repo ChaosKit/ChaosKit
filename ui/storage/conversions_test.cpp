@@ -285,15 +285,123 @@ TEST_F(ConversionsTest, DoesNotSetCameraIfCameraIsUnset) {
   EXPECT_EQ(actualSystem.lifetime, core::Lifetime(0, 1));
 }
 
-TEST_F(ConversionsTest, DoesNotSetCameraIfCameraIsDisabled) {
+TEST_F(ConversionsTest, DoesNotSetCameraIfCameraIsEmpty) {
   System input;
-  // Disabled camera.
+  // Empty disabled camera.
   input.mutable_camera()->set_enabled(false);
 
   core::CameraSystem actualSystem = toCameraSystem(input);
 
   ASSERT_FALSE(actualSystem.camera.has_value());
   EXPECT_EQ(actualSystem.lifetime, core::Lifetime(0, 1));
+}
+
+TEST_F(ConversionsTest, DoesNotSetCameraIfCameraIsEmptyEvenWhenEnabled) {
+  System input;
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(true);
+  camera->mutable_coloring_method();
+
+  core::CameraSystem actualSystem = toCameraSystem(input);
+
+  EXPECT_FALSE(actualSystem.camera.has_value());
+}
+
+TEST_F(ConversionsTest, ConvertsCameraWithPreTransformEvenWhenEnabledIsFalse) {
+  System input;
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(false);
+  setTransform(camera->mutable_pre(), {2.f, 0.f, 0.f, 0.f, 2.f, 0.f});
+
+  core::CameraSystem actualSystem = toCameraSystem(input);
+
+  ASSERT_TRUE(actualSystem.camera.has_value());
+  EXPECT_THAT(actualSystem.camera->params.at(core::TransformIndex{0}),
+              ElementsAre(2.f, 0.f, 0.f, 0.f, 2.f, 0.f));
+}
+
+TEST_F(ConversionsTest, ConvertsCameraWithPostTransformEvenWhenEnabledIsFalse) {
+  System input;
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(false);
+  setTransform(camera->mutable_post(), {0.5f, 0.f, 0.25f, 0.f, 1.f, 0.5f});
+
+  core::CameraSystem actualSystem = toCameraSystem(input);
+
+  ASSERT_TRUE(actualSystem.camera.has_value());
+  EXPECT_THAT(actualSystem.camera->params.at(core::TransformIndex{0}),
+              ElementsAre(0.5f, 0.f, 0.25f, 0.f, 1.f, 0.5f));
+}
+
+TEST_F(ConversionsTest, ConvertsCameraWithFormulaEvenWhenEnabledIsFalse) {
+  System input;
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(false);
+  Formula* formula = camera->add_formulas();
+  formula->set_type("Linear");
+  formula->mutable_weight()->set_x(1.f);
+
+  core::CameraSystem actualSystem = toCameraSystem(input);
+
+  ASSERT_TRUE(actualSystem.camera.has_value());
+  const auto& multiStep =
+      actualSystem.camera->transform.variant().get<ast::MultiStepTransform>();
+  ASSERT_THAT(multiStep.transforms(), SizeIs(1));
+  EXPECT_TRUE(
+      multiStep.transforms()[0].variant().is<ast::WeightedSumTransform>());
+}
+
+TEST_F(ConversionsTest,
+       ConvertsCameraWithColoringMethodEvenWhenEnabledIsFalse) {
+  System input;
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(false);
+  camera->mutable_coloring_method()->set_single_color(0.75f);
+
+  core::CameraSystem actualSystem = toCameraSystem(input);
+
+  ASSERT_TRUE(actualSystem.camera.has_value());
+  EXPECT_THAT(actualSystem.camera->transform,
+              HasColoringMethod(ColoringMethodType::SingleColor));
+  EXPECT_THAT(actualSystem.camera->params.at(core::TransformIndex{}),
+              ElementsAre(0.75f));
+}
+
+TEST_F(ConversionsTest,
+       RecordsWarningForCameraWithUnrecognizedFormulaWhenEnabledIsFalse) {
+  System input;
+  input.set_min_lifetime(0);
+  input.set_max_lifetime(30);
+  Blend* camera = input.mutable_camera();
+  camera->set_enabled(false);
+  camera->add_formulas()->set_type("UnknownCameraFormula");
+
+  std::vector<std::string> warnings;
+  core::CameraSystem actualSystem = toCameraSystem(input, &warnings);
+
+  EXPECT_TRUE(actualSystem.camera.has_value());
+  EXPECT_THAT(warnings,
+              ElementsAre("Unrecognized formula type: UnknownCameraFormula"));
+}
+
+TEST_F(ConversionsTest, ConvertsDisabledIsolatedBlendExclusively) {
+  System input;
+  input.set_min_lifetime(0);
+  input.set_max_lifetime(30);
+  input.add_blends()->set_enabled(true);
+  Blend* disabledBlend = input.add_blends();
+  disabledBlend->set_enabled(false);
+  setTransform(disabledBlend->mutable_pre(), {3.f, 0.f, 0.f, 0.f, 3.f, 0.f});
+  input.mutable_isolated_blend()->set_index(1);
+
+  std::vector<std::string> warnings;
+  core::CameraSystem actualSystem = toCameraSystem(input, &warnings);
+
+  EXPECT_THAT(warnings, IsEmpty());
+  ASSERT_TRUE(
+      actualSystem.system.transform.variant().is<ast::MultiStepTransform>());
+  EXPECT_THAT(actualSystem.system.params.at(core::TransformIndex{0}),
+              ElementsAre(3.f, 0.f, 0.f, 0.f, 3.f, 0.f));
 }
 
 TEST_F(ConversionsTest, ConvertsSingleBlendToTransformSystem) {

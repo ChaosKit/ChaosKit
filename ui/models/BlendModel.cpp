@@ -1,10 +1,17 @@
 #include "BlendModel.h"
+#include "ui/storage/defaults.h"
 
 namespace chaoskit::ui {
 
-BlendModel::BlendModel(ModelFactory *modelFactory, QObject *parent)
-    : BaseModel<Blend>(parent), modelFactory_(modelFactory) {
+BlendModel::BlendModel(ModelFactory *modelFactory, QObject *parent,
+                       bool isCamera)
+    : BaseModel<Blend>(parent),
+      modelFactory_(modelFactory),
+      isCamera_(isCamera) {
   setObjectName(QStringLiteral("blend"));
+  if (isCamera_) {
+    nameCache_ = QStringLiteral("Camera");
+  }
   coloringMethod_ = modelFactory_->createColoringMethodModel(this);
 
   // Propagate changes up the hierarchy.
@@ -51,6 +58,7 @@ void BlendModel::setProto(Blend *proto) {
 }
 
 void BlendModel::setEnabled(bool enabled) {
+  if (isCamera_) return;
   if (proto_->enabled() == enabled) return;
   proto_->set_enabled(enabled);
   emit protoChanged();
@@ -59,6 +67,7 @@ void BlendModel::setEnabled(bool enabled) {
 }
 
 void BlendModel::setWeight(float weight) {
+  if (isCamera_) return;
   if (qFuzzyCompare(proto_->weight(), weight)) return;
   proto_->set_weight(weight);
   emit protoChanged();
@@ -67,6 +76,7 @@ void BlendModel::setWeight(float weight) {
 }
 
 void BlendModel::setName(const QString &name) {
+  if (isCamera_) return;
   if (nameCache_ == name) return;
 
   nameCache_ = name;
@@ -140,10 +150,7 @@ void BlendModel::addFormula(const QString &type) {
           &BlendModel::visuallyChanged);
 
   Formula *formula = proto_->add_formulas();
-  formula->set_type(type.toStdString());
-  auto *w = formula->mutable_weight();
-  w->set_x(1.f);
-  w->set_y(1.f);
+  initDefaultFormula(formula, type.toStdString());
   model->setProto(formula);
 
   formulas_->append(model);
@@ -186,6 +193,7 @@ void BlendModel::updatePost() {
   }
 }
 void BlendModel::updateNameCache() {
+  if (isCamera_) return;
   QString nameCache = QString::fromStdString(proto_->name());
   if (nameCache_ == nameCache) return;
 

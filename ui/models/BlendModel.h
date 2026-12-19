@@ -15,6 +15,7 @@ namespace chaoskit::ui {
 class BlendModel : public BaseModel<Blend> {
   Q_OBJECT
   Q_PROPERTY(BlendModel* self READ self CONSTANT FINAL)
+  Q_PROPERTY(bool isCamera READ isCamera CONSTANT FINAL)
   Q_PROPERTY(const QString& name READ name WRITE setName NOTIFY nameChanged)
   Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged)
   Q_PROPERTY(float weight READ weight WRITE setWeight NOTIFY weightChanged)
@@ -24,11 +25,14 @@ class BlendModel : public BaseModel<Blend> {
   Q_PROPERTY(QQmlObjectListModelBase* formulas READ formulas CONSTANT)
 
  public:
-  explicit BlendModel(ModelFactory* modelFactory, QObject* parent = nullptr);
+  explicit BlendModel(ModelFactory* modelFactory, QObject* parent = nullptr,
+                      bool isCamera = false);
 
   void setProto(Blend* proto) override;
 
-  [[nodiscard]] bool enabled() const { return proto_->enabled(); }
+  [[nodiscard]] bool isCamera() const { return isCamera_; }
+
+  [[nodiscard]] bool enabled() const { return isCamera_ || proto_->enabled(); }
   void setEnabled(bool enabled);
 
   [[nodiscard]] float weight() const { return proto_->weight(); }
@@ -69,6 +73,7 @@ class BlendModel : public BaseModel<Blend> {
 
  private:
   ModelFactory* modelFactory_;
+  const bool isCamera_;
   QString nameCache_;
   TransformModel* pre_ = nullptr;
   TransformModel* post_ = nullptr;

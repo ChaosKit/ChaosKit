@@ -9,7 +9,7 @@ GridLayout {
 
   required property var system
   // Remember the last max lifetime for when you switch it to infinite.
-  property int localMaxLifetime: 20
+  property int localMaxLifetime: system.defaultMaxLifetime
 
   columns: 3
   columnSpacing: Theme.smallPadding

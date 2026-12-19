@@ -15,7 +15,8 @@ class TransformModel;
 
 class ModelFactory {
  public:
-  virtual BlendModel* createBlendModel(QObject* parent);
+  virtual ~ModelFactory() = default;
+  virtual BlendModel* createBlendModel(QObject* parent, bool isCamera = false);
   virtual ColorMapModel* createColorMapModel(QObject* parent);
   virtual ColoringMethodModel* createColoringMethodModel(QObject* parent);
   virtual FormulaModel* createFormulaModel(QObject* parent);

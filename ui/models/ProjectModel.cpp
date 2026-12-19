@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QLoggingCategory>
 #include <QUrl>
+#include "ui/storage/defaults.h"
 
 namespace chaoskit::ui {
 
@@ -118,26 +119,7 @@ void ProjectModel::setHeight(uint height) {
 }
 
 void ProjectModel::reset() {
-  auto* project = new Project();
-
-  // Set some sensible defaults.
-  project->set_gamma(2.2f);
-  project->set_exposure(0.f);
-  project->set_vibrancy(0.f);
-  project->set_width(1024);
-  project->set_height(1024);
-
-  auto* system = project->mutable_system();
-  system->set_max_lifetime(30);
-  system->set_min_lifetime(0);
-  system->mutable_camera()->set_enabled(true);
-
-  auto* blend = system->add_blends();
-  blend->set_enabled(true);
-  blend->set_weight(1.f);
-  blend->mutable_coloring_method()->set_single_color(.5f);
-
-  setProto(project);
+  setProto(createBlankProject().release());
   clearFileUrl();
   markAsModified();
 }

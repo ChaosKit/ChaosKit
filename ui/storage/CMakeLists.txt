@@ -15,13 +15,13 @@ else()
 endif()
 target_link_libraries(ui_storage_proto PUBLIC protobuf::libprotobuf)
 
-add_library(ui_storage conversions.cpp conversions.h)
+add_library(ui_storage conversions.cpp conversions.h defaults.cpp defaults.h)
 target_link_libraries(
   ui_storage
   PRIVATE library magic_enum
   PUBLIC core_interface ui_storage_proto)
 
-add_executable(ui_storage_test conversions_test.cpp)
+add_executable(ui_storage_test conversions_test.cpp defaults_test.cpp)
 target_link_libraries(ui_storage_test PRIVATE core gmock gmock_main library
                                               ui_storage)
 add_test(NAME ui_storage_test COMMAND ui_storage_test)

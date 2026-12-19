@@ -1,4 +1,5 @@
 #include "ColoringMethodModel.h"
+#include "ui/storage/defaults.h"
 
 namespace chaoskit::ui {
 
@@ -28,10 +29,10 @@ void ColoringMethodModel::setTypeIndex(int index) {
       proto_->clear_method();
       break;
     case 1:
-      proto_->set_single_color(.5f);
+      proto_->set_single_color(kDefaultSingleColorParam);
       break;
     case 2:
-      proto_->set_distance(.1f);
+      proto_->set_distance(kDefaultDistanceParam);
       break;
     default:
       // Don't do any change.

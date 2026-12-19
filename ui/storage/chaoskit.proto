@@ -26,12 +26,13 @@ message System {
 
 message Blend {
   repeated Formula formulas = 1;
+  // Only used in non-camera blends; camera is always active when non-empty.
   bool enabled = 2;
   Transform pre = 3;
   Transform post = 4;
   ColoringMethod coloring_method = 5;
 
-  // Only used in non-camera blends
+  // Only used in non-camera blends.
   float weight = 6;
   string name = 7;
 }

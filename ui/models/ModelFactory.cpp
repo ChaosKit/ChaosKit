@@ -10,8 +10,8 @@
 
 namespace chaoskit::ui {
 
-BlendModel* ModelFactory::createBlendModel(QObject* parent) {
-  return new BlendModel(this, parent);
+BlendModel* ModelFactory::createBlendModel(QObject* parent, bool isCamera) {
+  return new BlendModel(this, parent, isCamera);
 }
 ColorMapModel* ModelFactory::createColorMapModel(QObject* parent) {
   return new ColorMapModel(parent);

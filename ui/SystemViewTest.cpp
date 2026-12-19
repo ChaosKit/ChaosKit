@@ -895,11 +895,9 @@ TEST_F(SystemViewTest,
       "coloring_single", [&]() { blend0->coloringMethod()->setTypeIndex(1); },
       false);
 
-  // 5. Toggle Camera on -> compiles unseen; adding pre changes AST once;
-  // continuous Camera transform edit does not recompile; revert reuses cache.
-  verifyStructuralEdit(
-      "camera_enable", [&]() { system->cameraBlend()->setEnabled(true); },
-      true);
+  // 5. Adding Camera pre activates Camera and compiles unseen; continuous
+  // Camera transform edit does not recompile; removing pre returns Camera to
+  // empty and reuses cache.
   verifyStructuralEdit(
       "camera_add_pre", [&]() { system->cameraBlend()->addPre(); }, true);
   verifyStructuralEdit(
@@ -908,28 +906,12 @@ TEST_F(SystemViewTest,
   verifyStructuralEdit(
       "camera_remove_pre", [&]() { system->cameraBlend()->removePre(); },
       false);
-  verifyStructuralEdit(
-      "camera_disable", [&]() { system->cameraBlend()->setEnabled(false); },
-      false);
 
   // 6. Toggle Isolated Blend on -> compiles unseen; clear -> reuses cached.
   verifyStructuralEdit(
-      "isolate_blend",
-      [&]() {
-        auto isolatedProto = std::make_unique<Project>(*projectModel_->proto());
-        isolatedProto->mutable_system()->mutable_isolated_blend()->set_index(0);
-        projectModel_->setProto(isolatedProto.release());
-      },
-      true);
+      "isolate_blend", [&]() { system->setIsolatedBlendIndex(0); }, true);
   verifyStructuralEdit(
-      "clear_isolate_blend",
-      [&]() {
-        auto unisolatedProto =
-            std::make_unique<Project>(*projectModel_->proto());
-        unisolatedProto->mutable_system()->clear_isolated_blend();
-        projectModel_->setProto(unisolatedProto.release());
-      },
-      false);
+      "clear_isolate_blend", [&]() { system->clearIsolatedBlend(); }, false);
 
   // 7. Toggle Blend enabled on a 2-blend structure -> compiles unseen, then
   // disabling reuses the 1-blend cache and re-enabling reuses the 2-blend
