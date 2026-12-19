@@ -11,17 +11,17 @@ The top-level authored unit containing a system along with its rendering configu
 _Avoid_: Document
 
 **System**:
-An iterated function system consisting of weighted blends, an optional camera, and a particle lifetime range.
+An iterated function system consisting of weighted blends, a camera, and a particle lifetime range.
 
 **Blend**:
 A single weighted branch of a system, combining a pre-affine transform, a weighted sum of formulas, a post-affine transform, and a coloring method.
 _Avoid_: Transform, Xform
 
 **Isolated Blend**:
-A single blend temporarily soloed so that the system executes it exclusively instead of choosing randomly among enabled blends.
+A single blend temporarily soloed so that the system executes it exclusively (even if disabled) instead of choosing randomly among enabled blends.
 
 **Camera**:
-An optional, non-feedback blend applied to each particle's state solely for plotting, without altering the particle's trajectory in subsequent iterations.
+A non-feedback blend applied to each particle's state solely for plotting, without altering the particle's trajectory in subsequent iterations.
 _Avoid_: Final Blend, Final Transform
 
 **Affine Transform**:
@@ -56,7 +56,7 @@ _Avoid_: Palette, Gradient
 A 2D accumulation grid of RGBA color sums and hit counts produced by plotting particles over time.
 
 **Accumulation**:
-The stage that steps particles through a system and optional camera, maps their color coordinates through the color map, and sums the resulting colors and hit counts into the histogram.
+The stage that steps particles through a system and its camera, maps their color coordinates through the color map, and sums the resulting colors and hit counts into the histogram.
 _Avoid_: Gathering, Blending, Generation
 
 **Iterations Per Pixel**:
