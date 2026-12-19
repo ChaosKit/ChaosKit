@@ -13,7 +13,9 @@ ApplicationWindow {
   property bool snapHeld: false
   readonly property string effectiveTool: spacePanning ? "pan" : activeTool
   property string transformStage: "pre"
+  property bool xrayEnabled: false
   property var undoStack: []
+  readonly property var blendColors: ["#fde38a", "#5ce1e6", "#ff7b72", "#c084fc", "#6ee7b7"]
 
   readonly property bool textInputFocused: (
       activeFocusItem !== null &&
@@ -31,6 +33,9 @@ ApplicationWindow {
   readonly property int activeBlendIndex: (!isCameraTarget && activeBlend)
       ? projectModel.system.blends.indexOf(activeBlend)
       : -1
+  readonly property color activeBlendColor: activeBlendIndex >= 0
+      ? blendColors[activeBlendIndex % blendColors.length]
+      : "#fde38a"
   readonly property bool activeBlendHasWarp: activeBlend && !isCameraTarget
       ? gizmoOverlay.blendHasWarp(activeBlend)
       : false
@@ -138,6 +143,11 @@ ApplicationWindow {
     sequence: "O"
     enabled: !mainWindow.textInputFocused
     onActivated: mainWindow.activeTool = "probe"
+  }
+  Shortcut {
+    sequence: "X"
+    enabled: !mainWindow.textInputFocused
+    onActivated: mainWindow.xrayEnabled = !mainWindow.xrayEnabled
   }
   Shortcut {
     sequence: "Escape"
@@ -347,6 +357,9 @@ ApplicationWindow {
       objectName: "systemPreview"
       anchors.centerIn: parent
       navigationEnabled: false
+      xrayEnabled: mainWindow.xrayEnabled
+      xrayBlendIndex: mainWindow.isCameraTarget ? -1 : mainWindow.activeBlendIndex
+      xrayTintColor: mainWindow.activeBlendColor
 
       Component.onCompleted: {
         running = true;
@@ -398,9 +411,12 @@ ApplicationWindow {
     isCameraTarget: mainWindow.isCameraTarget
     activeBlendHasWarp: mainWindow.activeBlendHasWarp
     stage: mainWindow.transformStage
+    xrayEnabled: mainWindow.xrayEnabled
+    activeBlendColor: mainWindow.activeBlendColor
     canUndo: mainWindow.undoStack.length > 0
 
     onStageSelected: (nextStage) => { mainWindow.setTransformStage(nextStage); stageBackdrop.forceActiveFocus(); }
+    onXrayToggled: { mainWindow.xrayEnabled = !mainWindow.xrayEnabled; stageBackdrop.forceActiveFocus(); }
     onInspectOrbitRequested: {
       mainWindow.activeTool = "probe";
       gizmoOverlay.orbitOriginX = 0.25;

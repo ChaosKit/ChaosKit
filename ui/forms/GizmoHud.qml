@@ -15,9 +15,12 @@ Item {
   property bool isCameraTarget: false
   property bool activeBlendHasWarp: false
   property string stage: "pre"
+  property bool xrayEnabled: false
+  property color activeBlendColor: "#fde38a"
   property bool canUndo: false
 
   signal stageSelected(string nextStage)
+  signal xrayToggled()
   signal inspectOrbitRequested()
   signal fitCameraRequested()
   signal zoomToFitRequested()
@@ -28,6 +31,8 @@ Item {
   readonly property string snapKeyLabel: Qt.platform.os === "osx" ? "⌘" : "Ctrl"
   readonly property bool showStageToggle: root.activeTool === "transform" &&
       !root.isCameraTarget && root.activeBlend !== null && root.activeBlendHasWarp
+  readonly property bool showXrayToggle: !root.isCameraTarget &&
+      root.activeBlend !== null && root.activeBlendIndex >= 0
 
   property string healthStatus: "healthy"
   property string healthMessage: qsTr("Healthy")
@@ -224,6 +229,63 @@ Item {
             TapHandler { onTapped: root.stageSelected("post") }
           }
         }
+      }
+
+      Rectangle {
+        Layout.preferredWidth: 1
+        Layout.preferredHeight: 12
+        Layout.alignment: Qt.AlignVCenter
+        color: Theme.borderColor
+        visible: root.showXrayToggle && !root.showStageToggle
+      }
+
+      // Blend X-Ray toggle pill (highlights selected blend's pixel contribution)
+      Rectangle {
+        objectName: "xrayToggle"
+        Layout.preferredHeight: 20
+        Layout.preferredWidth: xrayRow.implicitWidth + 12
+        Layout.alignment: Qt.AlignVCenter
+        radius: 5
+        visible: root.showXrayToggle
+        color: root.xrayEnabled
+            ? root.activeBlendColor
+            : (xrayHover.hovered ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.06))
+        border.color: root.xrayEnabled ? root.activeBlendColor : Theme.borderColor
+        border.width: 1
+
+        Row {
+          id: xrayRow
+          anchors.centerIn: parent
+          spacing: 5
+
+          Rectangle {
+            width: 6
+            height: 6
+            radius: 3
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.xrayEnabled ? "#121212" : root.activeBlendColor
+          }
+
+          Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: qsTr("X-Ray")
+            color: root.xrayEnabled ? "#121212" : Theme.secondary200
+            font.family: Theme.fontFamily
+            font.pixelSize: 10
+            font.weight: root.xrayEnabled ? Font.DemiBold : Font.Medium
+          }
+        }
+
+        HoverHandler {
+          id: xrayHover
+          cursorShape: Qt.PointingHandCursor
+        }
+        TapHandler {
+          onTapped: root.xrayToggled()
+        }
+        ToolTip.visible: xrayHover.hovered
+        ToolTip.delay: Theme.toolTipDelay
+        ToolTip.text: qsTr("Blend X-Ray — highlight pixels contributed by the selected blend (X)")
       }
 
       Rectangle {

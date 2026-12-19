@@ -38,13 +38,17 @@ struct SsboToneMapUniforms {
   float vibrancy;
   uint32_t width;
   uint32_t height;
+  uint32_t xrayMode;
+  int32_t xrayBranch;
   uint32_t pad0;
-  uint32_t pad1;
-  uint32_t pad2;
+  float xrayTintR;
+  float xrayTintG;
+  float xrayTintB;
+  float pad1;
 };
 
 static_assert(sizeof(ToneMapUniforms) == 80);
-static_assert(sizeof(SsboToneMapUniforms) == 96);
+static_assert(sizeof(SsboToneMapUniforms) == 112);
 static_assert(sizeof(core::Color) == 4 * sizeof(float));
 
 constexpr char kToneMapVertexShader[] = R"GLSL(
@@ -80,9 +84,13 @@ layout(std140, binding = 0) uniform Params {
     float vibrancy;
     uint width;
     uint height;
+    uint xrayMode;
+    int xrayBranch;
     uint pad0;
-    uint pad1;
-    uint pad2;
+    float xrayTintR;
+    float xrayTintG;
+    float xrayTintB;
+    float pad1;
 } u;
 
 void main() {
@@ -170,9 +178,13 @@ layout(std140, binding = 0) uniform Params {
     float vibrancy;
     uint width;
     uint height;
+    uint xrayMode;
+    int xrayBranch;
     uint pad0;
-    uint pad1;
-    uint pad2;
+    float xrayTintR;
+    float xrayTintG;
+    float xrayTintB;
+    float pad1;
 } u;
 
 layout(std430, binding = 1) readonly buffer HistogramBuffer {
@@ -185,6 +197,10 @@ layout(std430, binding = 2) readonly buffer CounterBuffer {
     uint pad0;
     uint pad1;
 } counter;
+
+layout(std430, binding = 3) readonly buffer BlendHitsBuffer {
+    uint counts[];
+} blendHits;
 
 float decodeFixed64(uint lo, uint hi) {
     return float(hi) * 256.0 + float(lo) * 5.9604644775390625e-8;
@@ -212,7 +228,21 @@ void main() {
         decodeFixed64(hist.words[base + 4u], hist.words[base + 5u]),
         decodeFixed64(hist.words[base + 6u], hist.words[base + 7u]));
 
-    fragColor = applyToneMapCurve(rawPoint, 100.0 / currentIpp);
+    vec4 color = applyToneMapCurve(rawPoint, 100.0 / currentIpp);
+    if (u.xrayMode != 0u && rawPoint.w > 0.0) {
+        float share = 0.0;
+        if (u.xrayBranch >= 0 && u.xrayBranch < 8) {
+            uint targetHits = blendHits.counts[base + uint(u.xrayBranch)];
+            share = clamp(float(targetHits) / max(rawPoint.w, 1.0), 0.0, 1.0);
+        }
+        float lum = dot(color.rgb, vec3(0.299, 0.587, 0.114)) * 0.22;
+        vec3 dimmed = vec3(lum, lum, lum * 1.15);
+        vec3 tint = vec3(u.xrayTintR, u.xrayTintG, u.xrayTintB);
+        vec3 highlighted = min(vec3(1.0), color.rgb * 1.14 + tint * 0.22);
+        float w = smoothstep(0.02, 0.65, share);
+        color.rgb = mix(dimmed, highlighted, w);
+    }
+    fragColor = color;
 }
 )GLSL";
 
@@ -325,6 +355,7 @@ void RhiToneMapper::releaseResources() {
   ssboUniformBuffer_.reset();
   ssboBoundHistogram_ = nullptr;
   ssboBoundCounter_ = nullptr;
+  ssboBoundBlendHits_ = nullptr;
   ssboRenderPassFormat_.clear();
   ssboSampleCount_ = 1;
 
@@ -346,6 +377,17 @@ void RhiToneMapper::setGamma(float gamma) { gamma_ = gamma; }
 void RhiToneMapper::setExposure(float exposure) { exposure_ = exposure; }
 
 void RhiToneMapper::setVibrancy(float vibrancy) { vibrancy_ = vibrancy; }
+
+void RhiToneMapper::setXrayState(bool enabled, int branchIndex,
+                                 const QColor& tintColor) {
+  xrayEnabled_ = enabled;
+  xrayBranch_ = branchIndex;
+  if (tintColor.isValid()) {
+    xrayTintR_ = static_cast<float>(tintColor.redF());
+    xrayTintG_ = static_cast<float>(tintColor.greenF());
+    xrayTintB_ = static_cast<float>(tintColor.blueF());
+  }
+}
 
 bool RhiToneMapper::ensureShadersBaked(QString* errorMessage) {
   if (vertexShader_.isValid() && fragmentShader_.isValid()) {
@@ -625,7 +667,7 @@ bool RhiToneMapper::ensureSsboShadersBaked(QString* errorMessage) {
 bool RhiToneMapper::ensureSsboResources(
     QRhiRenderPassDescriptor* renderPassDesc, int sampleCount,
     QRhiBuffer* histogramBuffer, QRhiBuffer* counterBuffer,
-    QString* errorMessage) {
+    QRhiBuffer* blendHitsBuffer, QString* errorMessage) {
   if (!ensureSsboShadersBaked(errorMessage)) {
     return false;
   }
@@ -655,10 +697,14 @@ bool RhiToneMapper::ensureSsboResources(
     }
     ssboBoundHistogram_ = nullptr;
     ssboBoundCounter_ = nullptr;
+    ssboBoundBlendHits_ = nullptr;
   }
 
+  QRhiBuffer* effectiveBlendHits =
+      blendHitsBuffer != nullptr ? blendHitsBuffer : histogramBuffer;
   if (ssboBoundHistogram_ != histogramBuffer ||
-      ssboBoundCounter_ != counterBuffer) {
+      ssboBoundCounter_ != counterBuffer ||
+      ssboBoundBlendHits_ != effectiveBlendHits) {
     ssboSrb_->setBindings({
         QRhiShaderResourceBinding::uniformBuffer(
             0,
@@ -669,6 +715,8 @@ bool RhiToneMapper::ensureSsboResources(
             1, QRhiShaderResourceBinding::FragmentStage, histogramBuffer),
         QRhiShaderResourceBinding::bufferLoad(
             2, QRhiShaderResourceBinding::FragmentStage, counterBuffer),
+        QRhiShaderResourceBinding::bufferLoad(
+            3, QRhiShaderResourceBinding::FragmentStage, effectiveBlendHits),
     });
     if (!ssboSrb_->create()) {
       setErrorMessage(
@@ -678,6 +726,7 @@ bool RhiToneMapper::ensureSsboResources(
     }
     ssboBoundHistogram_ = histogramBuffer;
     ssboBoundCounter_ = counterBuffer;
+    ssboBoundBlendHits_ = effectiveBlendHits;
   }
 
   const QList<quint32> rpFormat = renderPassDesc->serializedFormat();
@@ -699,13 +748,11 @@ bool RhiToneMapper::ensureSsboResources(
   return true;
 }
 
-bool RhiToneMapper::renderFromSsbo(QRhiCommandBuffer* cb,
-                                   QRhiRenderTarget* renderTarget,
-                                   QRhiBuffer* histogramBuffer,
-                                   QRhiBuffer* counterBuffer,
-                                   const QSize& histogramSize,
-                                   QRhiResourceUpdateBatch* endPassUpdates,
-                                   QString* errorMessage) {
+bool RhiToneMapper::renderFromSsbo(
+    QRhiCommandBuffer* cb, QRhiRenderTarget* renderTarget,
+    QRhiBuffer* histogramBuffer, QRhiBuffer* counterBuffer,
+    const QSize& histogramSize, QRhiResourceUpdateBatch* endPassUpdates,
+    QString* errorMessage, QRhiBuffer* blendHitsBuffer) {
   if (rhi_ == nullptr || cb == nullptr || renderTarget == nullptr ||
       histogramBuffer == nullptr || counterBuffer == nullptr ||
       histogramSize.isEmpty() || renderTarget->pixelSize().isEmpty()) {
@@ -720,7 +767,7 @@ bool RhiToneMapper::renderFromSsbo(QRhiCommandBuffer* cb,
 
   if (!ensureSsboResources(renderTarget->renderPassDescriptor(),
                            renderTarget->sampleCount(), histogramBuffer,
-                           counterBuffer, errorMessage)) {
+                           counterBuffer, blendHitsBuffer, errorMessage)) {
     if (endPassUpdates != nullptr) {
       endPassUpdates->release();
     }
@@ -737,6 +784,11 @@ bool RhiToneMapper::renderFromSsbo(QRhiCommandBuffer* cb,
   uniforms.vibrancy = vibrancy_;
   uniforms.width = static_cast<uint32_t>(histogramSize.width());
   uniforms.height = static_cast<uint32_t>(histogramSize.height());
+  uniforms.xrayMode = (xrayEnabled_ && blendHitsBuffer != nullptr) ? 1u : 0u;
+  uniforms.xrayBranch = static_cast<int32_t>(xrayBranch_);
+  uniforms.xrayTintR = xrayTintR_;
+  uniforms.xrayTintG = xrayTintG_;
+  uniforms.xrayTintB = xrayTintB_;
 
   updates->updateDynamicBuffer(ssboUniformBuffer_.get(), 0, sizeof(uniforms),
                                &uniforms);

@@ -3,6 +3,7 @@
 
 #include <rhi/qrhi.h>
 #include <rhi/qshader.h>
+#include <QColor>
 #include <QList>
 #include <QSize>
 #include <QString>
@@ -36,6 +37,8 @@ class RhiToneMapper {
   void setGamma(float gamma);
   void setExposure(float exposure);
   void setVibrancy(float vibrancy);
+  void setXrayState(bool enabled, int branchIndex,
+                    const QColor& tintColor = QColor(253, 227, 138));
 
   // Records a histogram upload (if `histogramToUpload != nullptr`), updates the
   // tone-mapping uniform buffer with `100.0 / currentIpp` scaling, and executes
@@ -55,7 +58,7 @@ class RhiToneMapper {
       QRhiBuffer* histogramBuffer, QRhiBuffer* counterBuffer,
       const QSize& histogramSize,
       QRhiResourceUpdateBatch* endPassUpdates = nullptr,
-      QString* errorMessage = nullptr);
+      QString* errorMessage = nullptr, QRhiBuffer* blendHitsBuffer = nullptr);
 
   [[nodiscard]] static QShader bakeSsboVertexShader(
       QString* errorMessage = nullptr);
@@ -70,7 +73,8 @@ class RhiToneMapper {
   bool ensureSsboShadersBaked(QString* errorMessage);
   bool ensureSsboResources(QRhiRenderPassDescriptor* renderPassDesc,
                            int sampleCount, QRhiBuffer* histogramBuffer,
-                           QRhiBuffer* counterBuffer, QString* errorMessage);
+                           QRhiBuffer* counterBuffer,
+                           QRhiBuffer* blendHitsBuffer, QString* errorMessage);
   bool recreateHistogramTexture(const QSize& size,
                                 QString* errorMessage = nullptr);
   bool updateHistogramTexture(const core::HistogramBuffer* histogramToUpload,
@@ -99,6 +103,7 @@ class RhiToneMapper {
   std::unique_ptr<QRhiGraphicsPipeline> ssboPipeline_;
   QRhiBuffer* ssboBoundHistogram_ = nullptr;
   QRhiBuffer* ssboBoundCounter_ = nullptr;
+  QRhiBuffer* ssboBoundBlendHits_ = nullptr;
   QList<quint32> renderPassFormat_;
   QList<quint32> ssboRenderPassFormat_;
   int sampleCount_ = 1;
@@ -109,6 +114,11 @@ class RhiToneMapper {
   float gamma_ = 2.2f;
   float exposure_ = 0.0f;
   float vibrancy_ = 0.0f;
+  bool xrayEnabled_ = false;
+  int xrayBranch_ = -1;
+  float xrayTintR_ = 0.992f;
+  float xrayTintG_ = 0.890f;
+  float xrayTintB_ = 0.541f;
 };
 
 }  // namespace chaoskit::ui

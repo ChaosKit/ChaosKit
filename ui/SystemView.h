@@ -1,6 +1,7 @@
 #ifndef CHAOSKIT_UI_SYSTEMVIEW_H
 #define CHAOSKIT_UI_SYSTEMVIEW_H
 
+#include <QColor>
 #include <QQuickRhiItem>
 #include <QSize>
 #include <QString>
@@ -35,6 +36,12 @@ class SystemView : public QQuickRhiItem {
                  compiledPipelineCountChanged FINAL)
   Q_PROPERTY(bool gpuComputeActive READ gpuComputeActive NOTIFY
                  gpuComputeActiveChanged FINAL)
+  Q_PROPERTY(bool xrayEnabled READ xrayEnabled WRITE setXrayEnabled NOTIFY
+                 xrayEnabledChanged FINAL)
+  Q_PROPERTY(int xrayBlendIndex READ xrayBlendIndex WRITE setXrayBlendIndex
+                 NOTIFY xrayBlendIndexChanged FINAL)
+  Q_PROPERTY(QColor xrayTintColor READ xrayTintColor WRITE setXrayTintColor
+                 NOTIFY xrayTintColorChanged FINAL)
  public:
   explicit SystemView(QQuickItem *parent = nullptr);
 
@@ -60,6 +67,9 @@ class SystemView : public QQuickRhiItem {
     return compiledPipelineCount_;
   }
   [[nodiscard]] bool gpuComputeActive() const { return gpuComputeActive_; }
+  [[nodiscard]] bool xrayEnabled() const { return xrayEnabled_; }
+  [[nodiscard]] int xrayBlendIndex() const { return xrayBlendIndex_; }
+  [[nodiscard]] QColor xrayTintColor() const { return xrayTintColor_; }
 
   Q_INVOKABLE void exportImage(const QString &filePath);
 
@@ -69,6 +79,9 @@ class SystemView : public QQuickRhiItem {
   void setModel(ProjectModel *projectModel);
   void setTargetIterationsPerPixel(double targetIterationsPerPixel);
   void setInfiniteAccumulation(bool infiniteAccumulation);
+  void setXrayEnabled(bool enabled);
+  void setXrayBlendIndex(int blendIndex);
+  void setXrayTintColor(const QColor &tintColor);
 
  signals:
   void runningChanged();
@@ -79,6 +92,9 @@ class SystemView : public QQuickRhiItem {
   void convergedChanged();
   void compiledPipelineCountChanged();
   void gpuComputeActiveChanged();
+  void xrayEnabledChanged();
+  void xrayBlendIndexChanged();
+  void xrayTintColorChanged();
   void warningEmitted(const QString &warning);
   void imageExportSucceeded(const QString &filePath);
   void imageExportFailed(const QString &filePath, const QString &error);
@@ -99,6 +115,7 @@ class SystemView : public QQuickRhiItem {
     uint32_t height = 0;
   };
 
+  [[nodiscard]] int computeXrayBranchIndex() const;
   [[nodiscard]] double computeIterationsPerPixel(uint64_t plotted) const;
   void evaluateConvergence();
   void resetConvergenceState();
@@ -126,6 +143,9 @@ class SystemView : public QQuickRhiItem {
   uint64_t colorMapVersion_ = 0;
   uint64_t sizeVersion_ = 0;
   uint64_t editGeneration_ = 1;
+  bool xrayEnabled_ = false;
+  int xrayBlendIndex_ = -1;
+  QColor xrayTintColor_ = QColor(253, 227, 138);
   std::vector<ExportRequest> pendingExports_;
 };
 

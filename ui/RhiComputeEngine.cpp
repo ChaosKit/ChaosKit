@@ -66,6 +66,10 @@ layout(std430, binding = 2) buffer CounterBuffer {
     uint pad1;
 } counter;
 
+layout(std430, binding = 3) buffer BlendHitsBuffer {
+    uint counts[];
+} blendHits;
+
 void main() {
     uint gid = gl_GlobalInvocationID.x;
     for (uint px = gid; px < u.totalPixels; px += u.gridStride) {
@@ -78,6 +82,14 @@ void main() {
         histogram.words[base + 5u] = 0u;
         histogram.words[base + 6u] = 0u;
         histogram.words[base + 7u] = 0u;
+        blendHits.counts[base + 0u] = 0u;
+        blendHits.counts[base + 1u] = 0u;
+        blendHits.counts[base + 2u] = 0u;
+        blendHits.counts[base + 3u] = 0u;
+        blendHits.counts[base + 4u] = 0u;
+        blendHits.counts[base + 5u] = 0u;
+        blendHits.counts[base + 6u] = 0u;
+        blendHits.counts[base + 7u] = 0u;
     }
     if (gid == 0u) {
         counter.plottedLo = 0u;
@@ -172,6 +184,7 @@ void RhiComputeEngine::releaseResources() {
   colorMapSampler_.reset();
   colorMapTexture_.reset();
   counterBuffer_.reset();
+  blendHitsBuffer_.reset();
   histogramBuffer_.reset();
   particleBuffer_.reset();
   uniformBuffer_.reset();
@@ -372,6 +385,8 @@ bool RhiComputeEngine::ensureBuiltinPipelines(QString* errorMessage) {
             1, QRhiShaderResourceBinding::ComputeStage, histogramBuffer_.get()),
         QRhiShaderResourceBinding::bufferLoadStore(
             2, QRhiShaderResourceBinding::ComputeStage, counterBuffer_.get()),
+        QRhiShaderResourceBinding::bufferLoadStore(
+            3, QRhiShaderResourceBinding::ComputeStage, blendHitsBuffer_.get()),
     });
     if (!clearSrb_->create()) {
       if (errorMessage != nullptr) {
@@ -514,6 +529,30 @@ bool RhiComputeEngine::ensureSharedResources(uint32_t requiredUniformSize,
     resourceRecreated = true;
   }
 
+  const uint64_t blendHitsBytes =
+      pixelCount * kMaxXrayBlends * sizeof(uint32_t);
+  if (blendHitsBytes > (std::numeric_limits<quint32>::max)()) {
+    if (errorMessage != nullptr) {
+      *errorMessage =
+          QStringLiteral("BlendHits SSBO size exceeds 32-bit limit");
+    }
+    return false;
+  }
+  if (!blendHitsBuffer_ ||
+      blendHitsBuffer_->size() != static_cast<quint32>(blendHitsBytes)) {
+    std::unique_ptr<QRhiBuffer> newBlendHitsBuffer(
+        rhi_->newBuffer(QRhiBuffer::Static, QRhiBuffer::StorageBuffer,
+                        static_cast<quint32>(blendHitsBytes)));
+    if (!newBlendHitsBuffer || !newBlendHitsBuffer->create()) {
+      if (errorMessage != nullptr) {
+        *errorMessage = QStringLiteral("Failed to create blendHits SSBO");
+      }
+      return false;
+    }
+    blendHitsBuffer_ = std::move(newBlendHitsBuffer);
+    resourceRecreated = true;
+  }
+
   if (!counterBuffer_ || counterDirty_) {
     std::shared_ptr<QRhiBuffer> newCounterBuffer(rhi_->newBuffer(
         QRhiBuffer::Static, QRhiBuffer::StorageBuffer, kCounterBytes));
@@ -591,6 +630,8 @@ bool RhiComputeEngine::ensurePipelineBindings(CachedPipeline& entry,
       QRhiShaderResourceBinding::sampledTexture(
           4, QRhiShaderResourceBinding::ComputeStage, colorMapTexture_.get(),
           colorMapSampler_.get()),
+      QRhiShaderResourceBinding::bufferLoadStore(
+          5, QRhiShaderResourceBinding::ComputeStage, blendHitsBuffer_.get()),
   });
   if (!entry.srb->create()) {
     if (errorMessage != nullptr) {

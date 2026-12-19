@@ -620,11 +620,16 @@ class ShaderBuilder {
       const std::string rollVar = builder_.nextTemp("rcRoll");
       code_ << innerIndent << "float " << rollVar << " = ck_rand01(rng);\n";
 
+      const bool trackBranch = target_.scope == TransformScope::System &&
+                               target_.index == TransformIndex();
       TransformIndex childIndex = target_.index.firstChild();
       for (size_t i = 0; i < count; ++i) {
         code_ << innerIndent << (i == 0 ? "if (" : "else if (") << rollVar
               << " <= " << uniformFloatExpr(base + static_cast<uint32_t>(i))
               << ") {\n";
+        if (trackBranch) {
+          code_ << branchIndent << "ck_chosenBranch = " << i << "u;\n";
+        }
         builder_.emitTransform(code_, branchIndent, transform.transforms()[i],
                                pIn_, varOut_,
                                TransformTarget{target_.scope, childIndex});
@@ -950,6 +955,10 @@ layout(std430, binding = 3) buffer CounterBuffer {
 
 layout(binding = 4) uniform sampler2D colorMapLut;
 
+layout(std430, binding = 5) buffer BlendHitsBuffer {
+    uint counts[];
+} blendHits;
+
 shared uint s_plotted[64];
 
 // Bit-mask IEEE-754 exponent (0x7f800000 = all 1s -> Inf/NaN) rather than
@@ -1200,6 +1209,7 @@ CompiledGpuSystem GpuSystemCompiler::compile(const CameraSystem& cameraSystem) {
             vec3 sysIn = p;
             vec3 sysOut;
             bool sysValid = true;
+            uint ck_chosenBranch = 0u;
 )GLSL";
 
   shader << systemCode.str();
@@ -1264,6 +1274,9 @@ CompiledGpuSystem GpuSystemCompiler::compile(const CameraSystem& cameraSystem) {
                     ck_atomicAdd64(base + 2u, gFixed);
                     ck_atomicAdd64(base + 4u, bFixed);
                     ck_atomicAdd64(base + 6u, 16777216u);
+                    if (ck_chosenBranch < 8u) {
+                        atomicAdd(blendHits.counts[base + ck_chosenBranch], 1u);
+                    }
                 }
             }
         }

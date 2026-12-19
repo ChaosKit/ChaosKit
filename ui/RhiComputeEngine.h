@@ -28,6 +28,7 @@ class RhiComputeEngine {
  public:
   static constexpr uint32_t kDefaultParticleCount = 16384;
   static constexpr uint32_t kColorMapLutWidth = 1024;
+  static constexpr uint32_t kMaxXrayBlends = 8;
 
   RhiComputeEngine() = default;
   ~RhiComputeEngine();
@@ -64,6 +65,9 @@ class RhiComputeEngine {
 
   [[nodiscard]] QRhiBuffer* histogramBuffer() const {
     return histogramBuffer_.get();
+  }
+  [[nodiscard]] QRhiBuffer* blendHitsBuffer() const {
+    return blendHitsBuffer_.get();
   }
   [[nodiscard]] QRhiBuffer* counterBuffer() const {
     return counterBuffer_.get();
@@ -115,6 +119,7 @@ class RhiComputeEngine {
   std::unique_ptr<QRhiBuffer> uniformBuffer_;
   std::unique_ptr<QRhiBuffer> particleBuffer_;
   std::unique_ptr<QRhiBuffer> histogramBuffer_;
+  std::unique_ptr<QRhiBuffer> blendHitsBuffer_;
   std::shared_ptr<QRhiBuffer> counterBuffer_;
   std::unique_ptr<QRhiTexture> colorMapTexture_;
   std::unique_ptr<QRhiSampler> colorMapSampler_;

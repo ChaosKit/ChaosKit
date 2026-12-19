@@ -330,6 +330,10 @@ class SystemView::HistogramRenderer : public QQuickRhiItemRenderer {
       toneMapper_.setVibrancy(vibrancy_);
     }
 
+    const bool xrayActive = view->xrayEnabled() && view->xrayBlendIndex() >= 0;
+    const int xrayBranch = xrayActive ? view->computeXrayBranchIndex() : -1;
+    toneMapper_.setXrayState(xrayActive, xrayBranch, view->xrayTintColor());
+
     running_ = view->running();
     converged_ = view->converged();
     infiniteAccumulation_ = view->infiniteAccumulation();
@@ -674,7 +678,8 @@ class SystemView::HistogramRenderer : public QQuickRhiItemRenderer {
     QString toneMapError;
     if (!toneMapper_.renderFromSsbo(
             cb, renderTarget(), histBuf, computeEngine_.counterBuffer(),
-            computeEngine_.size(), nullptr, &toneMapError)) {
+            computeEngine_.size(), nullptr, &toneMapError,
+            computeEngine_.blendHitsBuffer())) {
       qCWarning(systemViewLog, "Failed to tone-map GPU histogram: %s",
                 qPrintable(toneMapError));
       failPendingExports(
@@ -916,6 +921,62 @@ void SystemView::setInfiniteAccumulation(bool infiniteAccumulation) {
   infiniteAccumulation_ = infiniteAccumulation;
   emit infiniteAccumulationChanged();
   evaluateConvergence();
+}
+
+void SystemView::setXrayEnabled(bool enabled) {
+  if (xrayEnabled_ == enabled) {
+    return;
+  }
+  xrayEnabled_ = enabled;
+  emit xrayEnabledChanged();
+  update();
+}
+
+void SystemView::setXrayBlendIndex(int blendIndex) {
+  if (xrayBlendIndex_ == blendIndex) {
+    return;
+  }
+  xrayBlendIndex_ = blendIndex;
+  emit xrayBlendIndexChanged();
+  if (xrayEnabled_) {
+    update();
+  }
+}
+
+void SystemView::setXrayTintColor(const QColor &tintColor) {
+  if (xrayTintColor_ == tintColor) {
+    return;
+  }
+  xrayTintColor_ = tintColor;
+  emit xrayTintColorChanged();
+  if (xrayEnabled_) {
+    update();
+  }
+}
+
+int SystemView::computeXrayBranchIndex() const {
+  if (!xrayEnabled_ || xrayBlendIndex_ < 0 || model_ == nullptr ||
+      model_->proto() == nullptr) {
+    return -1;
+  }
+  const System &system = model_->proto()->system();
+  if (xrayBlendIndex_ >= system.blends_size()) {
+    return -1;
+  }
+  if (system.has_isolated_blend()) {
+    const int iso = static_cast<int>(system.isolated_blend().index());
+    return (iso == xrayBlendIndex_) ? 0 : -1;
+  }
+  if (!system.blends(xrayBlendIndex_).enabled()) {
+    return -1;
+  }
+  int branch = 0;
+  for (int i = 0; i < xrayBlendIndex_; ++i) {
+    if (system.blends(i).enabled()) {
+      ++branch;
+    }
+  }
+  return branch;
 }
 
 double SystemView::computeIterationsPerPixel(uint64_t plotted) const {
