@@ -1,0 +1,165 @@
+# ChaosKit Logo (Bottom-Apex) — Medium Optical Size (48px-64px)
+# Lobe ratio c=1.96, ribbon alpha=0.16, beta=0.26
+# Amber fill weight=0.26, fill=0.82, exposure=0.28
+width: 512
+height: 512
+gamma: 2.220
+exposure: 0.280
+vibrancy: 0.540
+color_map { name: "Rainbow" }
+system {
+  min_lifetime: 25
+  max_lifetime: 250
+  blends {
+    name: "Silk Lobe 1 (0 deg)"
+    enabled: true
+    weight: 1.000000
+    formulas {
+      type: "DeJong"
+      params: 1.400000
+      params: -3.000000
+      params: 3.000000
+      params: 2.300000
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    post {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 0.000000
+      m12: 0.000000
+      m22: 1.000000
+      m32: 0.000000
+    }
+    coloring_method { single_color: 0.096000 }
+  }
+  blends {
+    name: "Silk Lobe 2 (120 deg)"
+    enabled: true
+    weight: 1.000000
+    formulas {
+      type: "DeJong"
+      params: 1.400000
+      params: -3.000000
+      params: 3.000000
+      params: 2.300000
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    post {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 2.094395
+      m12: 0.000000
+      m22: 1.000000
+      m32: 0.000000
+    }
+    coloring_method { single_color: 0.096000 }
+  }
+  blends {
+    name: "Silk Lobe 3 (240 deg)"
+    enabled: true
+    weight: 1.000000
+    formulas {
+      type: "DeJong"
+      params: 1.400000
+      params: -3.000000
+      params: 3.000000
+      params: 2.300000
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    post {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 4.188790
+      m12: 0.000000
+      m22: 1.000000
+      m32: 0.000000
+    }
+    coloring_method { single_color: 0.096000 }
+  }
+  blends {
+    name: "Amber Depth 1 (0 deg)"
+    enabled: true
+    weight: 0.260000
+    pre {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 0.000000
+      m12: 0.000000
+      m22: 0.780000
+      m32: 0.000000
+    }
+    formulas {
+      type: "Linear"
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    coloring_method { single_color: 0.068000 }
+  }
+  blends {
+    name: "Amber Depth 2 (120 deg)"
+    enabled: true
+    weight: 0.260000
+    pre {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 2.094395
+      m12: 0.000000
+      m22: 0.780000
+      m32: 0.000000
+    }
+    formulas {
+      type: "Linear"
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    coloring_method { single_color: 0.068000 }
+  }
+  blends {
+    name: "Amber Depth 3 (240 deg)"
+    enabled: true
+    weight: 0.260000
+    pre {
+      m11: 1.000000
+      m21: 0.000000
+      m31: 4.188790
+      m12: 0.000000
+      m22: 0.780000
+      m32: 0.000000
+    }
+    formulas {
+      type: "Linear"
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    coloring_method { single_color: 0.068000 }
+  }
+  camera {
+    name: "Trefoil Knot Camera (Bottom-Apex)"
+    enabled: true
+    pre {
+      m11: 1.000000
+      m21: 0.160000
+      m31: 0.000000
+      m12: 1.000000
+      m22: -0.260000
+      m32: 1.570796
+    }
+    formulas {
+      type: "Trigonometric"
+      params: 1.000000
+      params: 1.000000
+      params: 1.960000
+      params: 2.000000
+      params: -1.960000
+      params: 2.000000
+      params: -1.000000
+      params: 1.000000
+      weight { x: 1.000000 y: 1.000000 }
+    }
+    post {
+      m11: 0.000000
+      m21: 0.277027
+      m31: 0.000000
+      m12: -0.277027
+      m22: 0.000000
+      m32: 0.038000
+    }
+  }
+}
