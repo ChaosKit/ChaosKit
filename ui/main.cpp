@@ -4,12 +4,14 @@
 #include <QDirIterator>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QImageWriter>
 #include <QItemSelectionModel>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QRegularExpression>
+#include <QSize>
 #include <magic_enum/magic_enum.hpp>
 #include <memory>
 #include "ColorMap.h"
@@ -98,6 +100,13 @@ int main(int argc, char* argv[]) {
 #endif
 
   QGuiApplication app(argc, argv);
+
+  QIcon appIcon;
+  for (const int size : {16, 32, 48, 64, 128, 256}) {
+    appIcon.addFile(QStringLiteral(":/app-icon/%1.png").arg(size),
+                    QSize(size, size));
+  }
+  app.setWindowIcon(appIcon);
 
   // Register types
   qRegisterMetaType<ColorMap*>();

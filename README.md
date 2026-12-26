@@ -1,4 +1,10 @@
-# ChaosKit
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/chaoskit-logo-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/chaoskit-logo-light.png">
+    <img alt="ChaosKit" src="assets/brand/chaoskit-logo-light.png" width="300">
+  </picture>
+</p>
 
 ChaosKit is a set of libraries and tools to generate pictures with [iterated function systems](https://en.wikipedia.org/wiki/Iterated_function_system). In particular, ChaosKit is inspired by [Fractal Flames](https://en.wikipedia.org/wiki/Fractal_flame) and supports generating a superset of them.
 
@@ -49,6 +55,7 @@ The UI executable will be at `build/debug/ui/ChaosKit` (or `build/release/ui/Cha
 
 The project is organized like a [monorepo](https://en.wikipedia.org/wiki/Monorepo), mostly because it was easier for me to build it like this. There are multiple subfolders that correspond to different libraries:
 
+-   `assets/brand` — ChaosKit logo sources (`.pbtxt`/`.ck`), simplified flat SVG mark, multi-resolution app icons (`.icns`, `.ico`, PNGs), and README/social artwork
 -   `ast` — internal [AST](https://en.wikipedia.org/wiki/Abstract_syntax_tree) representation of function systems and helpers to define them in C++ code
 -   `core` — everything you need to evaluate the AST and gather the outputs in a buffer to eventually turn into a picture
 -   `library` — definitions of various formulas (non-linear transformations) and coloring methods expressed in the AST

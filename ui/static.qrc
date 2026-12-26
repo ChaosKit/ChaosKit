@@ -30,5 +30,14 @@
         <file alias="unlock.svg">icons/unlock-16.svg</file>
         <file alias="play.svg">icons/media-playback-start.svg</file>
         <file alias="pause.svg">icons/media-playback-pause.svg</file>
+        <file alias="chaoskit-mark.svg">icons/chaoskit-mark.svg</file>
+    </qresource>
+    <qresource prefix="/app-icon">
+        <file alias="16.png">icons/app/chaoskit-icon-16.png</file>
+        <file alias="32.png">icons/app/chaoskit-icon-32.png</file>
+        <file alias="48.png">icons/app/chaoskit-icon-48.png</file>
+        <file alias="64.png">icons/app/chaoskit-icon-64.png</file>
+        <file alias="128.png">icons/app/chaoskit-icon-128.png</file>
+        <file alias="256.png">icons/app/chaoskit-icon-256.png</file>
     </qresource>
 </RCC>

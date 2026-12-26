@@ -118,8 +118,22 @@ set(ChaosKit_SOURCES
 # Custom fonts and SVG icons are embedded as static Qt resources.
 qt_add_resources(ChaosKit_SOURCES static.qrc)
 
+if(WIN32)
+  list(APPEND ChaosKit_SOURCES chaoskit.rc)
+elseif(APPLE)
+  set(CHAOSKIT_MACOS_ICON
+      "${CMAKE_SOURCE_DIR}/assets/brand/icons/chaoskit.icns")
+  set_source_files_properties("${CHAOSKIT_MACOS_ICON}"
+                              PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  list(APPEND ChaosKit_SOURCES "${CHAOSKIT_MACOS_ICON}")
+endif()
+
 qt_add_executable(ChaosKit WIN32 ${ChaosKit_SOURCES})
 set_target_properties(ChaosKit PROPERTIES AUTORCC OFF)
+if(APPLE)
+  set_target_properties(ChaosKit PROPERTIES MACOSX_BUNDLE_ICON_FILE
+                                            chaoskit.icns)
+endif()
 
 set(CHAOSKIT_FORM_QML_FILES
     forms/AccumulationEditor.qml
